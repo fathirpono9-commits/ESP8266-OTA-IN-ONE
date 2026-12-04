@@ -273,6 +273,13 @@ static void routes() {
 }
 static bool connectWifi() {
   WiFi.mode(WIFI_STA);
+#ifdef ESP32
+  WiFi.setSleep(false);
+#else
+  WiFi.setSleepMode(WIFI_NONE_SLEEP);
+#endif
+  WiFi.setAutoReconnect(true);
+  WiFi.persistent(false);
   String all = readList();
   int a = 0, count = 0;
   while (a < (int)all.length()) {
@@ -305,6 +312,7 @@ static void checkUpdate() {
   WiFiClientSecure client;
   client.setInsecure();
   HTTPClient http;
+  http.setTimeout(4000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   if (!http.begin(client, base + "version.txt")) return;
   String v = http.GET() == 200 ? http.getString() : "";
@@ -338,6 +346,11 @@ void setup() {
 
 void loop() {
   web.handleClient();
+  static unsigned long lostAt = 0;
+  if (WiFi.status() != WL_CONNECTED) {
+    if (!lostAt) lostAt = millis();
+    if (millis() - lostAt > 60000UL) ESP.restart();
+  } else lostAt = 0;
   MDNS_UPDATE();
   if (bootCount && millis() > 30000) { setBoot(0); bootCount = 0; }
   if (millis() - lastCheck > 300000UL) { checkUpdate(); lastCheck = millis(); }
