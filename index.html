@@ -182,13 +182,13 @@ void loop() {
 <a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛 Dukung di Saweria</a>
 <p><small>ArduinoIOS dikembangkan oleh FathirrX2Bot</small></p>
 </section>
-<section id="tab-set"><h3>Board</h3><select id="board"><option value="nodemcuv2">NodeMCU 1.0 (ESP-12E)</option><option value="d1_mini">LOLIN / Wemos D1 mini</option><option value="nodemcu">NodeMCU 0.9</option><option value="d1">Wemos D1 R2</option><option value="generic">ESP8266 generik</option><option value="esp32">ESP32 Dev Module</option><option value="esp32s3">ESP32-S3</option><option value="esp32c3">ESP32-C3</option></select><small>ESP32: flash pertama pakai firmware.ino.merged.bin di alamat 0x0 (web flasher), setelah itu OTA seperti biasa. Arduino Uno/Nano tidak bisa karena tidak punya WiFi.</small><h3>Tampilan</h3><button id="theme"></button><h3>GitHub</h3>
+<section id="tab-set"><h3>🌐 Bahasa / Language</h3><select id="lang"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select><h3>Board</h3><select id="board"><option value="nodemcuv2">NodeMCU 1.0 (ESP-12E)</option><option value="d1_mini">LOLIN / Wemos D1 mini</option><option value="nodemcu">NodeMCU 0.9</option><option value="d1">Wemos D1 R2</option><option value="generic">ESP8266 generik</option><option value="esp32">ESP32 Dev Module</option><option value="esp32s3">ESP32-S3</option><option value="esp32c3">ESP32-C3</option></select><small>ESP32: flash pertama pakai firmware.ino.merged.bin di alamat 0x0 (web flasher), setelah itu OTA seperti biasa. Arduino Uno/Nano tidak bisa karena tidak punya WiFi.</small><h3>Tampilan</h3><button id="theme"></button><h3>GitHub</h3>
 <input id="repo" placeholder="username/nama-repo" autocapitalize="off" autocorrect="off">
 <input id="token" type="password" placeholder="Token GitHub">
 <button id="test">Tes koneksi</button> <p id="st"></p>
 </section>
 </main>
-<div class="credit">© Pengembang: FathirrX2Bot · v4 (IP)</div>
+<div class="credit">© Pengembang: FathirrX2Bot · v6 (cepat+EN)</div>
 <nav><button data-t="help">❓<br>Panduan</button><button data-t="bot">🤖<br>Bot</button><button data-t="code" class="on">📝<br>Kode</button><button data-t="doc">🩺<br>Dokter</button><button data-t="rk">🧩<br>Rangkaian</button><button data-t="lib">📚<br>Library</button><button data-t="out">🖥<br>Output</button><button data-t="mon">📟<br>Serial</button><button data-t="wifi">📶<br>WiFi</button><button data-t="ota">📡<br>OTA</button><button data-t="proj">💾<br>Proyek</button><button data-t="fb">💬<br>Feedback</button><button data-t="set">⚙️<br>Setelan</button></nav>
 <div id="intro" class="full"><div class="dots" id="idots"></div><h2 id="itit"></h2><div class="phone" id="iphone"></div><ol id="ilist"></ol><div style="flex:1"></div>
 <div style="display:flex;gap:8px"><button id="iprev">◀</button><button id="inext" class="go" style="flex:1">Lanjut ▶</button><button id="iskip">Lewati</button></div></div>
@@ -207,6 +207,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Pulihkan cache
+        id: c
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+            ~/.cache/arduino-build
+          key: arduino-${{ hashFiles('board.txt', 'libraries.txt') }}
+          restore-keys: arduino-
       - uses: arduino/setup-arduino-cli@v2
       - name: Pasang board
         run: |
@@ -225,8 +235,17 @@ jobs:
           rm -f firmware/user.ino
           printf '#define FW_VERSION "%s"\n#define FW_REPO "%s"\n' "$GITHUB_RUN_NUMBER" "$GITHUB_REPOSITORY" > firmware/config.h
           B=$(tr -d ' \r\n' < board.txt); case "$B" in esp32*) F=esp32:esp32:$B;; *) F=esp8266:esp8266:$B;; esac
-          arduino-cli compile --fqbn "$F" --output-dir out firmware 2>&1 | tee -a /tmp/build.log
+          arduino-cli compile --fqbn "$F" --build-cache-path "$HOME/.cache/arduino-build" --output-dir out firmware 2>&1 | tee -a /tmp/build.log
           echo "$GITHUB_RUN_NUMBER" > out/version.txt
+      - name: Simpan cache
+        if: always() && steps.c.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+            ~/.cache/arduino-build
+          key: arduino-${{ hashFiles('board.txt', 'libraries.txt') }}
       - name: Terbitkan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -542,6 +561,13 @@ static void routes() {
 }
 static bool connectWifi() {
   WiFi.mode(WIFI_STA);
+#ifdef ESP32
+  WiFi.setSleep(false);
+#else
+  WiFi.setSleepMode(WIFI_NONE_SLEEP);
+#endif
+  WiFi.setAutoReconnect(true);
+  WiFi.persistent(false);
   String all = readList();
   int a = 0, count = 0;
   while (a < (int)all.length()) {
@@ -574,6 +600,7 @@ static void checkUpdate() {
   WiFiClientSecure client;
   client.setInsecure();
   HTTPClient http;
+  http.setTimeout(4000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   if (!http.begin(client, base + "version.txt")) return;
   String v = http.GET() == 200 ? http.getString() : "";
@@ -607,6 +634,11 @@ void setup() {
 
 void loop() {
   web.handleClient();
+  static unsigned long lostAt = 0;
+  if (WiFi.status() != WL_CONNECTED) {
+    if (!lostAt) lostAt = millis();
+    if (millis() - lostAt > 60000UL) ESP.restart();
+  } else lostAt = 0;
   MDNS_UPDATE();
   if (bootCount && millis() > 30000) { setBoot(0); bootCount = 0; }
   if (millis() - lastCheck > 300000UL) { checkUpdate(); lastCheck = millis(); }
@@ -688,7 +720,7 @@ $('build').onclick=async()=>{
       await sleep(4000);w=await runs();if(!w||w.id===old){w=null;continue}
       const steps=(await api(`actions/runs/${w.id}/jobs`)).jobs[0]?.steps||[];
       const cur=steps.find(s=>s.status==='in_progress');
-      if(cur){const P={'Pasang board':30,'Pasang library':58,'Compile':68,'Terbitkan':88,'Kirim log':94};show(P[cur.name]||22,cur.name+'...')}
+      if(cur){const P={'Pulihkan cache':24,'Simpan cache':80,'Pasang board':30,'Pasang library':58,'Compile':68,'Terbitkan':88,'Kirim log':94};show(P[cur.name]||22,cur.name+'...')}
       if(w.status==='completed')break;
     }
     if(!w||w.status!=='completed')throw new Error('Terlalu lama. Cek tab Actions di GitHub.');
@@ -909,4 +941,52 @@ if(!confirm('Ganti kode sekarang dengan kode bot?'))return;setCode(c);addLib('Un
 (()=>{try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,'#00878f');g.addColorStop(1,'#0a5c86');x.fillStyle=g;x.fillRect(0,0,180,180);x.font='96px -apple-system,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('⚡',90,96);for(const r of ['apple-touch-icon','icon']){const l=document.createElement('link');l.rel=r;l.href=c.toDataURL('image/png');document.head.append(l)}}catch{}})();
 if(navigator.standalone){$('splash').classList.add('on');setTimeout(()=>{$('splash').style.opacity=0;setTimeout(()=>$('splash').remove(),500)},1100)}
 function esp(){const v=$('ip').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');return v?(v.includes(':')?v:v+':8080'):'arduinoios.local:8080'}
+// ---- multi bahasa (Indonesia + English; bahasa lain = tambah kamus) ----
+const I18N={en:{
+'Panduan':'Guide','Kode':'Code','Dokter':'Doctor','Rangkaian':'Circuit','Proyek':'Projects','Setelan':'Settings',
+'🔲 Pilih semua':'🔲 Select all','📋 Salin':'📋 Copy','✅ Tersalin':'✅ Copied','📥 Tempel':'📥 Paste','🗑 Hapus':'🗑 Delete','↩️ Urungkan':'↩️ Undo','🩺 Cek kode':'🩺 Check code','📂 Contoh':'📂 Examples','🔍 Cari':'🔍 Find','📤 Bagikan':'📤 Share','📥 Impor':'📥 Import','☁️ Muat':'☁️ Load','🩺 Diagnostik':'🩺 Diagnostics',
+'Belum ada compile.':'No compile yet.','🎬 Putar tutorial sinematik':'🎬 Play cinematic tutorial','Setup dari awal':'Setup from scratch','1. Siapkan GitHub':'1. Prepare GitHub','2. Buat token':'2. Create a token','3. Hubungkan':'3. Connect','4. Compile pertama':'4. First compile','5. Isi ESP8266 (sekali saja)':'5. Load the ESP8266 (one time only)','6. Sambungkan WiFi':'6. Connect WiFi','Selesai 🎉':'Done 🎉','Sehari-hari cukup tulis kode lalu tekan ▶ Upload.':'Day to day, just write code and press ▶ Upload.',
+'Buka Setelan':'Open Settings','Buka Kode':'Open Code','Buka OTA':'Open OTA','Buka WiFi':'Open WiFi','Tes koneksi':'Test connection',
+'🖥 Serial Monitor (WiFi)':'🖥 Serial Monitor (WiFi)','Aktifkan monitor WiFi':'Enable WiFi monitor','Baud rate (untuk kabel USB)':'Baud rate (for USB cable)','Terapkan ke kode':'Apply to code','Buka Serial Monitor':'Open Serial Monitor','🎛 Buka Panel kontrol (ON/OFF pin)':'🎛 Open Control panel (pin ON/OFF)',
+'iPhone harus satu WiFi dengan ESP. Monitor WiFi tidak terpengaruh baud rate. Setelah mengaktifkan, tekan ▶ Upload. Kalau compile error karena library memakai Serial, matikan pilihan ini.':'Your phone must be on the same WiFi as the ESP. The WiFi monitor is not affected by baud rate. After enabling it, press ▶ Upload. If compile fails because a library uses Serial, turn this off.',
+'Perkiraan total biaya':'Estimated total cost','🔄 Pindai kode':'🔄 Scan code','📤 Bagikan daftar':'📤 Share list','📝 Ringkasan kode':'📝 Code summary','🔌 Peta kabel':'🔌 Wiring map','🛒 Komponen':'🛒 Components','➕ Tambah barang':'➕ Add item','Reset harga':'Reset prices',
+'Harga adalah perkiraan kasar, bukan harga toko terkini. Ubah sesuai harga di tokomu. Komponen ditebak dari nama pin dan library, jadi periksa lagi sebelum membeli atau menyambung.':'Prices are rough estimates, not current store prices. Edit them to match your store. Components are guessed from pin names and libraries, so double-check before buying or wiring.',
+'Cari atau ketik nama library':'Search or type a library name','Terpasang di proyek':'Installed in project','Daftar ini berisi library populer. Library lain: ketik nama persisnya lalu tekan Pasang. Library diunduh saat compile.':'This list has popular libraries. For others, type the exact name and press Pasang. Libraries are downloaded at compile time.','Pasang':'Install','Hapus':'Remove',
+'🩺 Dokter Kode':'🩺 Code Doctor','Periksa ulang':'Check again','Memeriksa kesalahan umum: titik koma, kurung, ejaan, library. Kesalahan lain terlihat setelah compile.':'Checks common mistakes: semicolons, brackets, spelling, libraries. Other errors show up after compile.','✅ Tidak ada kesalahan umum yang terdeteksi.':'✅ No common mistakes detected.','Tidak ada masalah umum.':'No common problems.','🔧 Perbaiki':'🔧 Fix','Lihat':'View',
+'📋 Salin log':'📋 Copy log','Tambah WiFi':'Add WiFi','Nama WiFi':'WiFi name','Sandi WiFi':'WiFi password','Simpan di HP':'Save on phone','Alamat ESP':'ESP address','ESP sudah online (WiFi sama; pakai IP di tab OTA kalau diisi)':'ESP is online (same WiFi; uses the IP from the OTA tab if filled)','ESP mode setup (WiFi ESP-Setup)':'ESP setup mode (WiFi ESP-Setup)','Kirim':'Send',
+'Tekan Kirim, lalu tekan Simpan WiFi di halaman ESP. Sandi hanya disimpan di HP ini dan di ESP, tidak di GitHub. Ganti WiFi: kirim yang baru selagi ESP masih online. ESP menyimpan banyak WiFi dan memilih yang tersedia.':'Press Send, then press Simpan WiFi on the ESP page. The password is stored only on this phone and the ESP, never on GitHub. To change WiFi: send a new one while the ESP is still online. The ESP remembers several networks and picks an available one.',
+'Upload pertama (OTA lama)':'First upload (old OTA)','IP ESP8266, mis. 192.168.1.20':'ESP8266 IP, e.g. 192.168.1.20','⬇ Cek update sekarang (ESP online)':'⬇ Check for update now (ESP online)','Buka halaman OTA':'Open OTA page','Setelah itu':'After that','Selanjutnya update masuk otomatis.':'After that, updates arrive automatically.',
+'🤖 Pembuat kode bot Telegram':'🤖 Telegram bot code builder','Token bot dari @BotFather':'Bot token from @BotFather','Chat ID kamu (disarankan, agar orang lain tak bisa)':'Your Chat ID (recommended, so others cannot control it)','Nama (lampu)':'Name (lamp)','Pin (D1 / 5)':'Pin (D1 / 5)','➕ Tambah perintah':'➕ Add command','⚙️ Buat kode':'⚙️ Generate code','Tiap nama membuat /nama_on dan /nama_off. WiFi memakai yang sudah diatur di ESP. Library dipasang otomatis.':'Each name creates /name_on and /name_off. WiFi uses what is already set on the ESP. Libraries are installed automatically.',
+'Simpan proyek':'Save project','Nama proyek':'Project name','💾 Simpan':'💾 Save','Proyek tersimpan':'Saved projects','☁️ Backup GitHub':'☁️ GitHub backup','Backup ke GitHub':'Back up to GitHub','Pulihkan dari GitHub':'Restore from GitHub','Isi: proyek, riwayat, kode. Token dan sandi WiFi tidak ikut. Kalau repo Public, kodenya bisa dilihat orang.':'Contains: projects, history, code. Token and WiFi passwords are not included. If the repo is Public, anyone can see the code.','⏪ Riwayat versi':'⏪ Version history','Belum ada. Muncul setelah ▶ Upload berhasil.':'Nothing yet. Appears after a successful ▶ Upload.','Pulihkan':'Restore','Buka':'Open',
+'Proyek (kode dan library) disimpan di browser iPhone ini. Menghapus data browser akan menghapusnya.':'Projects (code and libraries) are stored in this phone’s browser. Clearing browser data will delete them.',
+'Kirim feedback':'Send feedback','Tulis saran atau error di sini':'Write suggestions or errors here','✉️ Kirim ke email pengembang':'✉️ Email the developer','Aplikasi email akan terbuka. Tekan Kirim di sana. Tujuan: fathirpono9@gmail.com':'Your email app will open. Press Send there. To: fathirpono9@gmail.com','Dukung pengembang':'Support the developer','💛 Dukung di Saweria':'💛 Support on Saweria','ArduinoIOS dikembangkan oleh FathirrX2Bot':'ArduinoIOS is developed by FathirrX2Bot',
+'ESP8266 generik':'Generic ESP8266','Tampilan':'Appearance','☀️ Pakai mode terang':'☀️ Use light mode','🌙 Pakai mode gelap':'🌙 Use dark mode','username/nama-repo':'username/repo-name','Token GitHub':'GitHub token','© Pengembang: FathirrX2Bot':'© Developer: FathirrX2Bot',
+'ESP32: flash pertama pakai firmware.ino.merged.bin di alamat 0x0 (web flasher), setelah itu OTA seperti biasa. Arduino Uno/Nano tidak bisa karena tidak punya WiFi.':'ESP32: the first flash uses firmware.ino.merged.bin at address 0x0 (web flasher); after that, OTA works as usual. Arduino Uno/Nano are not supported because they have no WiFi.',
+'Lanjut ▶':'Next ▶','Mulai! 🔥':'Start! 🔥','Lewati':'Skip','Kembali ke sini, lalu tekan tombol oranye.':'Come back here, then press the orange button.','🚀 Buka layar kirim ESP':'🚀 Open ESP send screen','Batal':'Cancel','Sembunyikan':'Hide',
+'Selamat datang di ArduinoIOS 🚀':'Welcome to ArduinoIOS 🚀','Babak 1: Rumah kode 🏠':'Step 1: Code home 🏠','Babak 2: Kunci rahasia 🔑':'Step 2: Secret key 🔑','Babak 3: Sambungkan 🔌':'Step 3: Connect 🔌','Babak 4: Tempa firmware ⚒️':'Step 4: Forge the firmware ⚒️','Babak 5: Isi ESP8266 📦':'Step 5: Load the ESP8266 📦','Babak 6: Hidupkan WiFi 📶':'Step 6: Bring WiFi to life 📶',
+'Menyimpan kode...':'Saving code...','Menunggu GitHub...':'Waiting for GitHub...','Pulihkan cache...':'Restoring cache...','Pasang board...':'Installing board...','Pasang library...':'Installing libraries...','Compile...':'Compiling...','Simpan cache...':'Saving cache...','Terbitkan...':'Publishing...','Kirim log...':'Sending log...','Mengambil log...':'Fetching log...','Selesai! 🎉':'Done! 🎉',
+'💾 Simpan':'💾 Save','☁️ Antre':'☁️ Queue','🧰 Board':'🧰 Board','⚒️ Compile':'⚒️ Compile','🚀 Terbit':'🚀 Publish',
+'💡 Jangan kunci layar selama compile ya.':'💡 Do not lock the screen while compiling.','💡 Tombol RST membuat ESP langsung cek update.':'💡 The RST button makes the ESP check for updates right away.','💡 Simpan proyekmu di tab Proyek.':'💡 Save your project in the Projects tab.','💡 Dokter Kode bisa memperbaiki titik koma.':'💡 Code Doctor can fix semicolons.',
+'Ganti kode sekarang?':'Replace the current code?','Hapus semua kode?':'Delete all code?','Log disalin':'Log copied','Gagal menyalin':'Copy failed','Tahan di editor lalu pilih Tempel.':'Long-press in the editor and choose Paste.','Isi nama proyek dulu.':'Enter a project name first.','Tulis feedback dulu.':'Write your feedback first.','Backup selesai':'Backup finished','Dipulihkan':'Restored','Tidak ketemu':'Not found','Cari kata:':'Find word:','Ganti dengan (Batal = hanya cari):':'Replace with (Cancel = find only):','Nama barang:':'Item name:','Harga satuan (Rp):':'Unit price (Rp):',
+'✅ Terhubung':'✅ Connected','❌ Isi token dulu di tab Setelan.':'❌ Enter the token first in the Settings tab.','❌ Terlalu lama. Cek tab Actions di GitHub.':'❌ Took too long. Check the Actions tab on GitHub.','Isi token dan tambah minimal 1 perintah.':'Enter the token and add at least 1 command.','Ganti kode sekarang dengan kode bot?':'Replace the current code with the bot code?'
+}};
+const PAT={en:[
+[/^✅ BERHASIL, versi (\d+)\nESP mengambil update dalam 5 menit\. Mau langsung\? Tekan tombol RST di ESP\./,'✅ SUCCESS, version $1\nThe ESP fetches the update within 5 minutes. Want it now? Press the RST button on the ESP.'],
+[/^❌ GAGAL/,'❌ FAILED'],[/^Log tidak tersedia\. Lihat: /,'Log not available. See: '],
+[/^❌ Baris (\d+): /,'❌ Line $1: '],[/^Kurang titik koma ;/,'Missing semicolon ;'],[/^Kurang (\d+) tanda /,'Missing $1 of '],[/^Kelebihan (\d+) tanda /,'$1 extra of '],
+[/^Fungsi void (\w+)\(\) belum ada/,'Function void $1() is missing'],[/^Library "(.+)" belum dipasang/,'Library "$1" is not installed'],
+[/^Serial dipakai tanpa Serial\.begin\(115200\) di setup\(\)/,'Serial is used without Serial.begin(115200) in setup()'],
+[/^Kirim "(.+)" ke ESP$/,'Send "$1" to ESP'],[/^Kirim /,'Send ']
+]};
+let lang=store.get('lang')||((navigator.language||'id').toLowerCase().startsWith('id')?'id':'en');
+const memo=new WeakMap(),SKIP='#hl,#nums,script,style,textarea';
+function T(s){const d=I18N[lang];if(!d)return s;const k=s.trim();if(d[k])return s.replace(k,d[k]);let r=s;for(const [a,b] of PAT[lang]||[])r=r.replace(a,b);return r}
+function trText(n){if(!n.data.trim()||n.parentElement?.closest(SKIP))return;const m=memo.get(n),o=m&&n.data===m.t?m.o:n.data,t=lang==='id'?o:T(o);memo.set(n,{o,t});if(n.data!==t)n.data=t}
+function trAttrs(el){for(const a of ['placeholder','title']){if(!el.hasAttribute(a))continue;const k='data-o-'+a;if(!el.hasAttribute(k))el.setAttribute(k,el.getAttribute(a));const o=el.getAttribute(k);el.setAttribute(a,lang==='id'?o:T(o))}}
+function trAll(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode())n.nodeType===3?trText(n):trAttrs(n)}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trText(m.target);else m.addedNodes.forEach(n=>{if(n.nodeType===3)trText(n);else if(n.nodeType===1&&!n.closest?.('#hl'))trAll(n)})}}).observe(document.body,{childList:true,characterData:true,subtree:true});
+function setLang(l){lang=l;store.set('lang',l);document.documentElement.lang=l;$('lang').value=l;trAll(document.body)}
+$('lang').onchange=()=>setLang($('lang').value);
+{const _a=window.alert,_c=window.confirm,_p=window.prompt;window.alert=m=>_a(T(String(m)));window.confirm=m=>_c(T(String(m)));window.prompt=(m,d)=>_p(T(String(m)),d)}
+setLang(lang);
 </script></body></html>
