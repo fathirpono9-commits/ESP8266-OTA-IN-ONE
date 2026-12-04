@@ -10,7 +10,7 @@ button{background:#00878f;color:#fff}
 .row{display:flex;gap:6px}.row input{flex:1;min-width:0}
 code{word-break:break-all;color:#3fd0d6}
 </style></head><body>
-<a href="./" style="color:#3fd0d6">◀ Kembali</a>
+<a id="balik" href="./index.html" style="color:#3fd0d6">◀ Kembali</a>
 <h2>📷 Kamera AI</h2>
 <video id="v" autoplay playsinline muted></video>
 <button id="start">Nyalakan kamera</button>
@@ -28,6 +28,16 @@ code{word-break:break-all;color:#3fd0d6}
   <button id="simpan">💾 Simpan latihan</button>
   <button id="hapus">🗑 Hapus latihan</button>
 </div>
+<h3>⚙️ Aturan otomatis (tanpa ngoding)</h3>
+<p>Kalau kamera melihat...</p>
+<select id="rk"></select>
+<input id="rq" placeholder="Isi teks QR" hidden>
+<p>maka</p>
+<select id="rp"><option value="LED">LED bawaan</option><option>D1</option><option>D2</option><option>D5</option><option>D6</option><option>D7</option></select>
+<select id="rs"><option value="1">NYALA</option><option value="0">MATI</option></select>
+<button id="rt">➕ Tambah aturan</button>
+<div id="rl"></div>
+<button id="rc">📋 Salin sketch ESP8266</button> <small>Cukup sekali: tempel di tab Kode, lalu Upload.</small>
 <h3>Foto</h3>
 <button id="foto">📸 Simpan foto</button><br>
 <input id="tgt" type="password" placeholder="Token bot Telegram">
@@ -51,13 +61,85 @@ if(!topik){topik='aios/'+Math.random().toString(36).slice(2,12);localStorage.cam
 $('tp').textContent=topik;
 const tunggu=ms=>new Promise(r=>setTimeout(r,ms));
 
+let aturan=JSON.parse(localStorage.camAturan||'[]');
 function kirimPesan(p){
-  if(p!==pesan&&mq&&mq.connected){pesan=p;mq.publish(topik,p);}
+  if(p.startsWith('F:'))p=p==='F:0'?'F0':'F1';
+  if(p===pesan||!mq||!mq.connected)return;
+  pesan=p;
+  aturan.filter(a=>a.k===p).forEach(a=>mq.publish(topik,a.pin+','+a.s));
 }
+function pilihan(){
+  const o=[...nama.map((n,i)=>[String(i+1),'Benda: '+n]),['G1','Ada gerakan'],['G0','Tidak ada gerakan'],
+    ...['merah','oranye','kuning','hijau','biru','ungu','putih','hitam','abu'].map(w=>['W:'+w,'Warna '+w]),
+    ['F1','Ada wajah'],['F0','Tidak ada wajah'],['Q','QR berisi teks...']];
+  const lama_=$('rk').value;
+  $('rk').replaceChildren(...o.map(([v,t])=>new Option(t,v)));
+  if(lama_)$('rk').value=lama_;
+}
+function label(k){
+  if(k.startsWith('Q:'))return 'QR "'+k.slice(2)+'"';
+  const o=[...$('rk').options].find(x=>x.value===k);return o?o.text:k;
+}
+function tampil(){
+  localStorage.camAturan=JSON.stringify(aturan);pesan='';
+  $('rl').replaceChildren(...aturan.map((a,i)=>{
+    const d=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');
+    t.textContent=label(a.k)+' → '+a.pin+' '+(a.s==='1'?'NYALA':'MATI')+' ';
+    b.textContent='🗑';b.onclick=()=>{aturan.splice(i,1);tampil();};
+    d.append(t,b);return d;
+  }));
+}
+$('rk').onchange=()=>$('rq').hidden=$('rk').value!=='Q';
+$('rt').onclick=()=>{
+  let k=$('rk').value;
+  if(k==='Q'){const q=$('rq').value.trim();if(!q)return alert('Isi teks QR.');k='Q:'+q.slice(0,80);}
+  aturan.push({k,pin:$('rp').value,s:$('rs').value});tampil();
+};
+const SKETCH=`#include <ESP8266WiFi.h>
+#include <PubSubClient.h>
+
+WiFiClient net;
+PubSubClient mqtt(net);
+unsigned long coba = 0;
+const char* NAMA[] = {"LED", "D1", "D2", "D5", "D6", "D7"};
+const int PIN[] = {2, D1, D2, D5, D6, D7};
+
+void terima(char* topic, byte* data, unsigned int len) {
+  String p;
+  for (unsigned int i = 0; i < len; i++) p += (char)data[i];
+  int koma = p.indexOf(',');
+  if (koma < 0) return;
+  String nama = p.substring(0, koma);
+  bool nyala = p.substring(koma + 1) == "1";
+  for (int i = 0; i < 6; i++) {
+    if (nama != NAMA[i]) continue;
+    pinMode(PIN[i], OUTPUT);
+    digitalWrite(PIN[i], (i == 0 ? !nyala : nyala) ? HIGH : LOW);
+  }
+}
+
+void setup() {
+  mqtt.setServer("broker.emqx.io", 1883);
+  mqtt.setCallback(terima);
+}
+
+void loop() {
+  if (!mqtt.connected() && millis() - coba > 5000) {
+    coba = millis();
+    String id = "esp" + String(ESP.getChipId());
+    if (mqtt.connect(id.c_str())) mqtt.subscribe("TOPIK");
+  }
+  mqtt.loop();
+}
+`;
+$('rc').onclick=async()=>{
+  const k=SKETCH.replace('"TOPIK"','"'+topik+'"');
+  try{await navigator.clipboard.writeText(k);alert('Sketch tersalin');}catch{prompt('Salin sketch:',k);}
+};
 nama.forEach((n,i)=>{
   const d=document.createElement('div');d.className='row';
   const inp=document.createElement('input');inp.value=n;
-  inp.onchange=()=>{nama[i]=inp.value;localStorage.camNama=JSON.stringify(nama);};
+  inp.onchange=()=>{nama[i]=inp.value;localStorage.camNama=JSON.stringify(nama);pilihan();tampil();};
   const b=document.createElement('button');b.textContent='Latih '+(i+1);
   b.onclick=async()=>{
     if(!aktif)return alert('Nyalakan kamera dulu.');
@@ -88,7 +170,7 @@ $('start').onclick=async()=>{
     mq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
     mq.on('connect',()=>{pesan='';$('st').textContent='✅ Siap';});
     mq.on('error',()=>$('st').textContent='MQTT gagal tersambung');
-    aktif=true;pindai();
+    aktif=true;localStorage.camAuto='1';pindai();
   }catch(e){$('st').textContent='Gagal: '+e.message;$('start').disabled=false;}
 };
 $('mode').onchange=()=>{
@@ -176,4 +258,8 @@ $('kirim').onclick=async()=>{
     alert(r.ok?'Terkirim':'Gagal, cek token dan Chat ID');
   }catch(e){alert(e.message);}
 };
+pilihan();tampil();
+$('balik').onclick=e=>{if(history.length>1&&document.referrer.startsWith(location.origin)){e.preventDefault();history.back();}};
+addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+if(localStorage.camAuto)$('start').click();
 </script></body></html>
