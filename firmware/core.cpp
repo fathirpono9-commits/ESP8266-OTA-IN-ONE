@@ -188,4 +188,158 @@ static void panelPage() {
     }
     a = b + 1;
   }
-  h += F("<div class=c><h3>Tambah tombol</h3><form method=post action=/padd>Nama<input name=n required>Nomor GPIO<input name=g type=number required><button>Tambah</button></form></div><a class=b href=/>Kembali</a><script>function g(p,v){fetch('/gpio?p='+p+'&v='+v,{method:'POST'})}
+  h += F("<div class=c><h3>Tambah tombol</h3><form method=post action=/padd>Nama<input name=n required>Nomor GPIO<input name=g type=number required><button>Tambah</button></form></div><a class=b href=/>Kembali</a><script>function g(p,v){fetch('/gpio?p='+p+'&v='+v,{method:'POST'})}</scr" "ipt>");
+  web.send(200, "text/html", h);
+}
+static void panelBack() {
+  web.sendHeader("Location", "/panel");
+  web.send(303);
+}
+static void routes() {
+  web.on("/serial", monitorPage);
+  web.on("/log", []() { if (!authOk()) return; web.send(200, "text/plain; charset=utf-8", monLog); });
+  web.on("/tx", HTTP_POST, []() {
+    if (!authOk()) return;
+    if (monRx.length() < 500) monRx += web.arg("t") + "\n";
+    web.send(204);
+  });
+  web.on("/", page);
+  web.on("/panel", panelPage);
+  web.on("/gpio", HTTP_POST, []() {
+    if (!authOk()) return;
+    int p = web.arg("p").toInt();
+    if (!pinOk(p)) { web.send(400, "text/plain", "pin tidak boleh"); return; }
+    pinMode(p, OUTPUT);
+    digitalWrite(p, web.arg("v") == "1" ? HIGH : LOW);
+    web.send(204);
+  });
+  web.on("/padd", HTTP_POST, []() {
+    if (!authOk()) return;
+    String n = web.arg("n");
+    n.replace("\t", " ");
+    n.replace("\n", " ");
+    int g = web.arg("g").toInt();
+    if (n.length() && pinOk(g)) panelWrite(panelRead() + n + "\t" + g + "\n");
+    panelBack();
+  });
+  web.on("/pdel", HTTP_POST, []() {
+    if (!authOk()) return;
+    String all = panelRead(), res, key = "\t" + web.arg("g");
+    int a = 0;
+    while (a < (int)all.length()) {
+      int b = all.indexOf('\n', a);
+      if (b < 0) b = all.length();
+      String line = all.substring(a, b);
+      if (line.length() && !line.endsWith(key)) res += line + "\n";
+      a = b + 1;
+    }
+    panelWrite(res);
+    panelBack();
+  });
+  web.on("/pw", HTTP_POST, []() {
+    if (!authOk()) return;
+    String p = web.arg("p");
+    if (p.length()) {
+      File f = LittleFS.open("/pw", "w");
+      f.print(p);
+      f.close();
+    } else LittleFS.remove("/pw");
+    done("Sandi disimpan", p.length() ? "Halaman ESP kini meminta sandi. Nama pengguna: admin." : "Sandi dihapus.", false);
+  });
+  web.on("/save", HTTP_POST, []() {
+    if (!authOk()) return;
+    String s = web.arg("s");
+    if (!s.length()) return back();
+    writeList(s + "\t" + web.arg("p") + "\n" + without(s));
+    done("WiFi terkirim!", "Tekan Restart agar ESP memakai WiFi ini.", true);
+  });
+  web.on("/del", HTTP_POST, []() {
+    if (!authOk()) return;
+    writeList(without(web.arg("s")));
+    back();
+  });
+  web.on("/cek", HTTP_POST, []() {
+    if (!authOk()) return;
+    done("Mengecek update", "Kalau ada versi baru, ESP akan memasang lalu restart sendiri.", false);
+    delay(200);
+    checkUpdate();
+  });
+  web.on("/restart", HTTP_POST, []() {
+    if (!authOk()) return;
+    done("ESP restart", "Tunggu 30 detik, lalu sambungkan iPhone ke WiFi rumah dan buka lagi ArduinoIOS.", false);
+    delay(1000);
+    ESP.restart();
+  });
+}
+static bool connectWifi() {
+  WiFi.mode(WIFI_STA);
+  String all = readList();
+  int a = 0, count = 0;
+  while (a < (int)all.length()) {
+    int b = all.indexOf('\n', a);
+    if (b < 0) b = all.length();
+    int t = all.indexOf('\t', a);
+    multi.addAP(all.substring(a, t).c_str(), all.substring(t + 1, b).c_str());
+    count++;
+    a = b + 1;
+  }
+  for (int i = 0; count && i < 4; i++)
+    if (multi.run(8000) == WL_CONNECTED) return true;
+  return false;
+}
+static void setupMode() {
+  setBoot(0);
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP("ESP-Setup", "12345678");
+  web.begin(80);
+  unsigned long start = millis();
+  while (millis() - start < 180000 || WiFi.softAPgetStationNum() > 0) {
+    web.handleClient();
+    delay(2);
+  }
+  ESP.restart();
+}
+static void checkUpdate() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  String base = String("https://github.com/") + FW_REPO + "/releases/download/firmware/";
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  if (!http.begin(client, base + "version.txt")) return;
+  String v = http.GET() == 200 ? http.getString() : "";
+  http.end();
+  v.trim();
+  if (v.length() == 0 || v == FW_VERSION) return;
+  Serial.println("Update ke versi " + v);
+  httpUpd.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  if (httpUpd.update(client, base + "firmware.ino.bin") == HTTP_UPDATE_FAILED)
+    Serial.println(httpUpd.getLastErrorString());
+}
+
+void setup() {
+  Serial.begin(115200);
+  FS_BEGIN();
+  bootCount = readBoot() + 1;
+  setBoot(bootCount);
+  safeMode = bootCount >= 4;
+  routes();
+  // Tahan tombol FLASH setelah menyala untuk masuk mode setup
+  pinMode(0, INPUT_PULLUP);
+  delay(2000);
+  if (digitalRead(0) == LOW || !connectWifi()) setupMode();
+  web.begin(8080);
+  MDNS.begin("arduinoios");
+  Serial.println(WiFi.localIP());
+  checkUpdate();
+  if (!safeMode) userSetup();
+  else Serial.println("Mode penyelamat: kode dijeda");
+}
+
+void loop() {
+  web.handleClient();
+  MDNS_UPDATE();
+  if (bootCount && millis() > 30000) { setBoot(0); bootCount = 0; }
+  if (millis() - lastCheck > 300000UL) { checkUpdate(); lastCheck = millis(); }
+  if (!safeMode) userLoop();
+}
