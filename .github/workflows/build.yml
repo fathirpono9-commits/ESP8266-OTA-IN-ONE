@@ -1,0 +1,48 @@
+name: build
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: build
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Pasang board
+        run: |
+          URL=https://arduino.esp8266.com/stable/package_esp8266com_index.json
+          arduino-cli core update-index --additional-urls $URL 2>&1 | tee -a /tmp/build.log
+          arduino-cli core install esp8266:esp8266 --additional-urls $URL 2>&1 | tee -a /tmp/build.log
+      - name: Pasang library
+        run: |
+          arduino-cli lib update-index
+          tr -d '\r' < libraries.txt | while read -r lib; do
+            if [ -n "$lib" ]; then arduino-cli lib install "$lib" < /dev/null 2>&1 | tee -a /tmp/build.log; fi
+          done
+      - name: Compile
+        run: |
+          rm -f firmware/user.ino
+          printf '#define FW_VERSION "%s"\n#define FW_REPO "%s"\n' "$GITHUB_RUN_NUMBER" "$GITHUB_REPOSITORY" > firmware/config.h
+          arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --output-dir out firmware 2>&1 | tee -a /tmp/build.log
+          echo "$GITHUB_RUN_NUMBER" > out/version.txt
+      - name: Terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view firmware || gh release create firmware --title firmware --notes OTA
+          gh release upload firmware out/firmware.ino.bin --clobber
+          gh release upload firmware out/version.txt --clobber
+      - name: Kirim log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir /tmp/l && cd /tmp/l
+          { echo "$GITHUB_RUN_NUMBER"; tail -c 30000 /tmp/build.log; } > build.log
+          git init -q && git add build.log
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm log
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/log
