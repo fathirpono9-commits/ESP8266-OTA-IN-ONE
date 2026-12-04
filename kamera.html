@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kamera AI - ArduinoIOS</title>
+<style>
+body{margin:0;padding:14px;background:#10171c;color:#fff;font-family:sans-serif}
+video{width:100%;border-radius:12px;background:#000}
+button,input,select{font-size:16px;padding:10px;border-radius:10px;border:0;margin:4px 0}
+button{background:#00878f;color:#fff}
+.row{display:flex;gap:6px}.row input{flex:1;min-width:0}
+code{word-break:break-all;color:#3fd0d6}
+</style></head><body>
+<a href="./" style="color:#3fd0d6">◀ Kembali</a>
+<h2>📷 Kamera AI</h2>
+<video id="v" autoplay playsinline muted></video>
+<button id="start">Nyalakan kamera</button>
+<p id="st">Belum aktif</p>
+<select id="mode">
+  <option value="ai">Kenali benda (latihan)</option>
+  <option value="gerak">Deteksi gerak</option>
+  <option value="warna">Deteksi warna (tengah gambar)</option>
+  <option value="qr">Baca QR</option>
+  <option value="wajah">Deteksi wajah</option>
+</select>
+<h3 id="info">-</h3>
+<div id="latih">
+  <div id="kelas"></div>
+  <button id="simpan">💾 Simpan latihan</button>
+  <button id="hapus">🗑 Hapus latihan</button>
+</div>
+<h3>Foto</h3>
+<button id="foto">📸 Simpan foto</button><br>
+<input id="tgt" type="password" placeholder="Token bot Telegram">
+<input id="tgc" inputmode="numeric" placeholder="Chat ID">
+<button id="kirim">✉️ Kirim foto ke Telegram</button>
+<p>Topik MQTT (salin ke sketch):<br><code id="tp"></code></p>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.6"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.1.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+let net,knn,mq,muka,lama=null,pesan='',calon='',hitung=0,melatih=false,aktif=false;
+let nama=JSON.parse(localStorage.camNama||'["Latar kosong","Benda A","Benda B"]');
+let topik=localStorage.camTopik;
+if(!topik){topik='aios/'+Math.random().toString(36).slice(2,12);localStorage.camTopik=topik;}
+$('tp').textContent=topik;
+const tunggu=ms=>new Promise(r=>setTimeout(r,ms));
+
+function kirimPesan(p){
+  if(p!==pesan&&mq&&mq.connected){pesan=p;mq.publish(topik,p);}
+}
+nama.forEach((n,i)=>{
+  const d=document.createElement('div');d.className='row';
+  const inp=document.createElement('input');inp.value=n;
+  inp.onchange=()=>{nama[i]=inp.value;localStorage.camNama=JSON.stringify(nama);};
+  const b=document.createElement('button');b.textContent='Latih '+(i+1);
+  b.onclick=async()=>{
+    if(!aktif)return alert('Nyalakan kamera dulu.');
+    if(melatih)return;
+    melatih=true;
+    for(let k=0;k<15;k++){
+      const f=net.infer($('v'),true);knn.addExample(f,i);f.dispose();
+      b.textContent=(k+1)+'/15';await tunggu(150);
+    }
+    b.textContent='Latih '+(i+1);melatih=false;
+  };
+  d.append(inp,b);$('kelas').append(d);
+});
+
+$('start').onclick=async()=>{
+  try{
+    $('start').disabled=true;
+    $('v').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    await $('v').play();
+    $('st').textContent='Memuat model AI...';
+    net=await mobilenet.load({version:2,alpha:0.5});
+    knn=knnClassifier.create();
+    if(localStorage.camData){
+      const o=JSON.parse(localStorage.camData),d={};
+      for(const k in o)d[k]=tf.tensor(o[k].v,o[k].s);
+      knn.setClassifierDataset(d);
+    }
+    mq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+    mq.on('connect',()=>{pesan='';$('st').textContent='✅ Siap';});
+    mq.on('error',()=>$('st').textContent='MQTT gagal tersambung');
+    aktif=true;pindai();
+  }catch(e){$('st').textContent='Gagal: '+e.message;$('start').disabled=false;}
+};
+$('mode').onchange=()=>{
+  pesan='';calon='';hitung=0;lama=null;$('info').textContent='-';
+  $('latih').hidden=$('mode').value!=='ai';
+};
+
+function ambil(w){
+  const v=$('v');cv.width=w;cv.height=Math.round(w*v.videoHeight/v.videoWidth);
+  cx.drawImage(v,0,0,cv.width,cv.height);
+  return cx.getImageData(0,0,cv.width,cv.height);
+}
+function namaWarna(r,g,b){
+  const max=Math.max(r,g,b),d=max-Math.min(r,g,b);
+  if(max<50)return 'hitam';
+  if(d/max<0.2)return max>180?'putih':'abu';
+  let h=max===r?(g-b)/d:max===g?(b-r)/d+2:(r-g)/d+4;
+  h=(h*60+360)%360;
+  return h<15||h>=340?'merah':h<45?'oranye':h<70?'kuning':h<170?'hijau':h<260?'biru':'ungu';
+}
+
+async function pindai(){
+  const m=$('mode').value;
+  try{
+    if(m==='ai'&&!melatih&&knn.getNumClasses()>1){
+      const f=net.infer($('v'),true),r=await knn.predictClass(f,5);f.dispose();
+      const id=r.label,yakin=r.confidences[id];
+      $('info').textContent=nama[id]+' ('+Math.round(yakin*100)+'%)';
+      if(yakin>=0.8&&id===calon)hitung++;else{calon=id;hitung=0;}
+      if(hitung>=4)kirimPesan(String(Number(id)+1));
+    }else if(m==='gerak'){
+      const d=ambil(64).data;let n=0;
+      if(lama&&lama.length===d.length)for(let i=0;i<d.length;i+=4)if(Math.abs(d[i+1]-lama[i+1])>30)n++;
+      lama=d;
+      const ada=n>d.length/4*0.05;
+      $('info').textContent=ada?'Ada gerakan':'Diam';kirimPesan(ada?'G1':'G0');
+    }else if(m==='warna'){
+      const img=ambil(100),s=cx.getImageData(40,Math.floor(img.height/2)-10,20,20).data;
+      let r=0,g=0,b=0;
+      for(let i=0;i<s.length;i+=4){r+=s[i];g+=s[i+1];b+=s[i+2];}
+      const w=namaWarna(r/400,g/400,b/400);
+      $('info').textContent=w;kirimPesan('W:'+w);
+    }else if(m==='qr'){
+      const img=ambil(480),q=jsQR(img.data,img.width,img.height);
+      if(q){$('info').textContent=q.data;kirimPesan('Q:'+q.data.slice(0,80));}
+    }else if(m==='wajah'){
+      if(!muka)muka=await blazeface.load();
+      const n=(await muka.estimateFaces($('v'),false)).length;
+      $('info').textContent='Wajah: '+n;kirimPesan('F:'+n);
+    }
+  }catch(e){$('info').textContent='Error: '+e.message;}
+  setTimeout(pindai,300);
+}
+
+$('simpan').onclick=()=>{
+  if(!aktif)return alert('Nyalakan kamera dulu.');
+  const o={},d=knn.getClassifierDataset();
+  for(const k in d)o[k]={s:d[k].shape,v:Array.from(d[k].dataSync(),x=>+x.toFixed(4))};
+  try{localStorage.camData=JSON.stringify(o);alert('Tersimpan');}
+  catch{alert('Data terlalu besar, latih lebih sedikit.');}
+};
+$('hapus').onclick=()=>{
+  localStorage.removeItem('camData');if(knn)knn.clearAllClasses();
+  pesan='';$('info').textContent='-';
+};
+
+function jepret(){
+  return new Promise((ok,gagal)=>{
+    if(!aktif)return gagal(new Error('Nyalakan kamera dulu'));
+    ambil($('v').videoWidth);cv.toBlob(ok,'image/jpeg',0.9);
+  });
+}
+$('foto').onclick=async()=>{
+  try{
+    const a=document.createElement('a');a.href=URL.createObjectURL(await jepret());
+    a.download='foto.jpg';a.click();
+  }catch(e){alert(e.message);}
+};
+$('kirim').onclick=async()=>{
+  try{
+    const f=new FormData();
+    f.append('chat_id',$('tgc').value.trim());
+    f.append('photo',await jepret(),'foto.jpg');
+    const r=await fetch('https://api.telegram.org/bot'+$('tgt').value.trim()+'/sendPhoto',{method:'POST',body:f});
+    alert(r.ok?'Terkirim':'Gagal, cek token dan Chat ID');
+  }catch(e){alert(e.message);}
+};
+</script></body></html>
