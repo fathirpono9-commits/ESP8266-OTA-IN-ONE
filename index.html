@@ -146,7 +146,7 @@ void loop() {
 <input id="wp" type="password" placeholder="Sandi WiFi" autocapitalize="off">
 <button id="wadd" class="go">Simpan di HP</button>
 <h3>Alamat ESP</h3>
-<select id="wmode"><option value="arduinoios.local:8080">ESP sudah online (WiFi sama)</option><option value="192.168.4.1">ESP mode setup (WiFi ESP-Setup)</option></select>
+<select id="wmode"><option value="arduinoios.local:8080">ESP sudah online (WiFi sama; pakai IP di tab OTA kalau diisi)</option><option value="192.168.4.1">ESP mode setup (WiFi ESP-Setup)</option></select>
 <div id="wl"></div>
 <small>Tekan Kirim, lalu tekan Simpan WiFi di halaman ESP. Sandi hanya disimpan di HP ini dan di ESP, tidak di GitHub. Ganti WiFi: kirim yang baru selagi ESP masih online. ESP menyimpan banyak WiFi dan memilih yang tersedia.</small>
 </section>
@@ -188,7 +188,7 @@ void loop() {
 <button id="test">Tes koneksi</button> <p id="st"></p>
 </section>
 </main>
-<div class="credit">© Pengembang: FathirrX2Bot · v3 (fix)</div>
+<div class="credit">© Pengembang: FathirrX2Bot · v4 (IP)</div>
 <nav><button data-t="help">❓<br>Panduan</button><button data-t="bot">🤖<br>Bot</button><button data-t="code" class="on">📝<br>Kode</button><button data-t="doc">🩺<br>Dokter</button><button data-t="rk">🧩<br>Rangkaian</button><button data-t="lib">📚<br>Library</button><button data-t="out">🖥<br>Output</button><button data-t="mon">📟<br>Serial</button><button data-t="wifi">📶<br>WiFi</button><button data-t="ota">📡<br>OTA</button><button data-t="proj">💾<br>Proyek</button><button data-t="fb">💬<br>Feedback</button><button data-t="set">⚙️<br>Setelan</button></nav>
 <div id="intro" class="full"><div class="dots" id="idots"></div><h2 id="itit"></h2><div class="phone" id="iphone"></div><ol id="ilist"></ol><div style="flex:1"></div>
 <div style="display:flex;gap:8px"><button id="iprev">◀</button><button id="inext" class="go" style="flex:1">Lanjut ▶</button><button id="iskip">Lewati</button></div></div>
@@ -716,8 +716,8 @@ $('psave').onclick=()=>{const n=$('pname').value.trim();if(!n)return alert('Isi 
 pdraw();
 $('fbsend').onclick=()=>{const t=$('fbtext').value.trim();if(!t)return alert('Tulis feedback dulu.');location.href='mailto:fathirpono9@gmail.com?subject='+encodeURIComponent('Feedback ArduinoIOS')+'&body='+encodeURIComponent(t)};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.go));
-$('cek').onclick=()=>location.href='http://arduinoios.local:8080/';
-$('openip').onclick=()=>{const ip=$('ip').value.trim();if(ip)window.open('http://'+ip.replace(/^https?:\/\//,''),'_blank')};
+$('cek').onclick=()=>location.href='http://'+esp()+'/';
+$('openip').onclick=()=>location.href='http://'+esp()+'/';
 const SLIDES=[
 ['Selamat datang di ArduinoIOS 🚀',['🚀'],['Compile Arduino langsung dari iPhone.','Upload tanpa kabel setelah setup.','Ikuti 6 babak berikut.']],
 ['Babak 1: Rumah kode 🏠',['github.com/new','Public ✓  README ✓','*Create repository'],['Buat akun GitHub.','Buat repo Public dengan README.','Upload index.html, lalu nyalakan Pages.']],
@@ -739,7 +739,7 @@ $('iprev').onclick=()=>{si--;slide()};$('iskip').onclick=endIntro;$('replay').on
 if(!store.get('intro'))intro();
 
 let target='';
-function sendWifi(w){const h=$('wmode').value,setup=h==='192.168.4.1';target=`http://${h}/#${new URLSearchParams(w)}`;$('stit').textContent=`Kirim "${w.s}" ke ESP`;$('shint').textContent=setup?'Pilih ESP-Setup, sandi 12345678.':'Pilih WiFi yang sama dengan ESP.';$('send').classList.add('on')}
+function sendWifi(w){const h0=$('wmode').value,h=h0==='arduinoios.local:8080'?esp():h0,setup=h==='192.168.4.1';target=`http://${h}/#${new URLSearchParams(w)}`;$('stit').textContent=`Kirim "${w.s}" ke ESP`;$('shint').textContent=setup?'Pilih ESP-Setup, sandi 12345678.':'Pilih WiFi yang sama dengan ESP.';$('send').classList.add('on')}
 $('sgo').onclick=()=>location.href=target;$('sclose').onclick=()=>$('send').classList.remove('on');
 addEventListener('pageshow',()=>$('send').classList.remove('on'));
 
@@ -810,7 +810,7 @@ new MutationObserver(()=>{$('mini').textContent=$('con').textContent.slice(-3000
 live();
 for(const b of [9600,19200,38400,57600,74880,115200,230400,460800,921600])$('baud').add(new Option(b,b));$('baud').value=store.get('baud')||115200;
 $('setbaud').onclick=()=>{const b=$('baud').value;store.set('baud',b);const c=$('code').value;setCode(/Serial\.begin\s*\(/.test(c)?c.replace(/Serial\.begin\s*\(\s*\d+/g,'Serial.begin('+b):c.replace(/(void\s+setup\s*\(\s*\)\s*\{)/,'$1\n  Serial.begin('+b+');'));tab('code')};
-$('openmon').onclick=()=>location.href='http://arduinoios.local:8080/serial';
+$('openmon').onclick=()=>location.href='http://'+esp()+'/serial';
 $('usemon').checked=store.get('usemon')!=='0';$('usemon').onchange=()=>store.set('usemon',$('usemon').checked?'1':'0');
 $('board').value=store.get('board')||'nodemcuv2';$('board').onchange=()=>store.set('board',$('board').value);
 function theme(l){document.body.classList.toggle('light',l);$('theme').textContent=l?'🌙 Pakai mode gelap':'☀️ Pakai mode terang';store.set('theme',l?'light':'dark')}
@@ -897,7 +897,7 @@ $('sug').replaceChildren(...a.map(k=>{const b=document.createElement('button');b
 $('bkup').onclick=async()=>{try{await save('backup/projects.json',JSON.stringify({p:pmem,h:hist2(),c:$('code').value,l:$('libs').value}));alert('Backup selesai')}catch(e){alert(e.message)}};
 $('rest').onclick=async()=>{try{const d=JSON.parse(dec((await api('contents/backup/projects.json')).content));if(!confirm('Timpa proyek, riwayat, dan kode di HP ini?'))return;pmem=d.p||[];pkeep();pdraw();store.set('hist',JSON.stringify(d.h||[]));hdraw();if(d.c)setCode(d.c);setLibs((d.l||'').split('\n').filter(Boolean));alert('Dipulihkan')}catch(e){alert(e.message)}};
 // ---- panel kontrol ----
-$('openpanel').onclick=()=>location.href='http://arduinoios.local:8080/panel';
+$('openpanel').onclick=()=>location.href='http://'+esp()+'/panel';
 // ---- pembuat bot Telegram ----
 let bcmds=[];
 function bdraw(){$('bl').replaceChildren(...bcmds.map((c,i)=>row('/'+c.n+'_on, /'+c.n+'_off → '+c.p,'✕',()=>{bcmds.splice(i,1);bdraw()})))}
@@ -908,4 +908,5 @@ if(!confirm('Ganti kode sekarang dengan kode bot?'))return;setCode(c);addLib('Un
 // ---- ikon Home Screen + layar pembuka ----
 (()=>{try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,'#00878f');g.addColorStop(1,'#0a5c86');x.fillStyle=g;x.fillRect(0,0,180,180);x.font='96px -apple-system,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('⚡',90,96);for(const r of ['apple-touch-icon','icon']){const l=document.createElement('link');l.rel=r;l.href=c.toDataURL('image/png');document.head.append(l)}}catch{}})();
 if(navigator.standalone){$('splash').classList.add('on');setTimeout(()=>{$('splash').style.opacity=0;setTimeout(()=>$('splash').remove(),500)},1100)}
+function esp(){const v=$('ip').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');return v?(v.includes(':')?v:v+':8080'):'arduinoios.local:8080'}
 </script></body></html>
