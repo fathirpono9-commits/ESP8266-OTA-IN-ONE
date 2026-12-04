@@ -457,7 +457,7 @@ static void panelPage() {
     }
     a = b + 1;
   }
-  h += F("<div class=c><h3>Tambah tombol</h3><form method=post action=/padd>Nama<input name=n required>Nomor GPIO<input name=g type=number required><button>Tambah</button></form></div><a class=b href=/>Kembali</a><script>function g(p,v){fetch('/gpio?p='+p+'&v='+v,{method:'POST'})}</script>");
+  h += F("<div class=c><h3>Tambah tombol</h3><form method=post action=/padd>Nama<input name=n required>Nomor GPIO<input name=g type=number required><button>Tambah</button></form></div><a class=b href=/>Kembali</a><script>function g(p,v){fetch('/gpio?p='+p+'&v='+v,{method:'POST'})}</scr" "ipt>");
   web.send(200, "text/html", h);
 }
 static void panelBack() {
