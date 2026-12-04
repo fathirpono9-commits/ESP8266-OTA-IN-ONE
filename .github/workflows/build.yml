@@ -14,9 +14,10 @@ jobs:
       - uses: arduino/setup-arduino-cli@v2
       - name: Pasang board
         run: |
-          URL=https://arduino.esp8266.com/stable/package_esp8266com_index.json
+          B=$(tr -d ' \r\n' < board.txt)
+          case "$B" in esp32*) P=esp32:esp32; URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json;; *) P=esp8266:esp8266; URL=https://arduino.esp8266.com/stable/package_esp8266com_index.json;; esac
           arduino-cli core update-index --additional-urls $URL 2>&1 | tee -a /tmp/build.log
-          arduino-cli core install esp8266:esp8266 --additional-urls $URL 2>&1 | tee -a /tmp/build.log
+          arduino-cli core install $P --additional-urls $URL 2>&1 | tee -a /tmp/build.log
       - name: Pasang library
         run: |
           arduino-cli lib update-index
@@ -27,7 +28,8 @@ jobs:
         run: |
           rm -f firmware/user.ino
           printf '#define FW_VERSION "%s"\n#define FW_REPO "%s"\n' "$GITHUB_RUN_NUMBER" "$GITHUB_REPOSITORY" > firmware/config.h
-          arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --output-dir out firmware 2>&1 | tee -a /tmp/build.log
+          B=$(tr -d ' \r\n' < board.txt); case "$B" in esp32*) F=esp32:esp32:$B;; *) F=esp8266:esp8266:$B;; esac
+          arduino-cli compile --fqbn "$F" --output-dir out firmware 2>&1 | tee -a /tmp/build.log
           echo "$GITHUB_RUN_NUMBER" > out/version.txt
       - name: Terbitkan
         env:
@@ -36,6 +38,7 @@ jobs:
           gh release view firmware || gh release create firmware --title firmware --notes OTA
           gh release upload firmware out/firmware.ino.bin --clobber
           gh release upload firmware out/version.txt --clobber
+          if [ -f out/firmware.ino.merged.bin ]; then gh release upload firmware out/firmware.ino.merged.bin --clobber; fi
       - name: Kirim log
         if: always()
         env:
