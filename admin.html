@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin ArduinoIOS</title>
+<style>
+body{margin:0;padding:14px;background:#10171c;color:#fff;font-family:sans-serif}
+input,button{box-sizing:border-box;width:100%;font-size:16px;padding:12px;margin:6px 0;border-radius:10px;border:0}
+button{background:#00878f;color:#fff}pre{white-space:pre-wrap}
+</style></head><body>
+<h2>🛠 Admin: update aplikasi</h2>
+<input id="repo" value="fathirpono9-commits/ESP8266-OTA-IN-ONE" autocapitalize="off">
+<input id="token" type="password" placeholder="Token GitHub (Contents: Read and write)">
+<input id="file" type="file" accept=".html" multiple>
+<button id="up">⬆️ Update sekarang</button>
+<pre id="log"></pre>
+<script>
+const $=id=>document.getElementById(id);
+const tulis=t=>$('log').textContent+=t+'\n';
+const b64=buf=>{let s='';for(const x of new Uint8Array(buf))s+=String.fromCharCode(x);return btoa(s);};
+$('up').onclick=async()=>{
+  const files=[...$('file').files],token=$('token').value.trim(),repo=$('repo').value.trim();
+  if(!token||!files.length)return alert('Isi token dan pilih file.');
+  const boleh=['index.html','kamera.html','admin.html'];
+  const salah=files.find(f=>!boleh.includes(f.name));
+  if(salah)return alert('Nama file harus '+boleh.join(', ')+'. Yang dipilih: '+salah.name);
+  if(!confirm('Timpa '+files.map(f=>f.name).join(', ')+'?'))return;
+  $('up').disabled=true;$('log').textContent='';
+  for(const f of files){
+    try{
+      const url='https://api.github.com/repos/'+repo+'/contents/'+f.name;
+      const h={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
+      const lama=await fetch(url,{headers:h,cache:'no-store'});
+      if(!lama.ok&&lama.status!==404)throw new Error('Cek repo/token ('+lama.status+')');
+      const sha=lama.ok?(await lama.json()).sha:undefined;
+      const r=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'Update '+f.name,content:b64(await f.arrayBuffer()),sha})});
+      if(!r.ok)throw new Error('Gagal ('+r.status+')');
+      tulis('✅ '+f.name);
+    }catch(e){tulis('❌ '+f.name+': '+e.message);}
+  }
+  tulis('Selesai. Tunggu beberapa menit, lalu muat ulang aplikasi.');
+  $('up').disabled=false;
+};
+</script></body></html>
