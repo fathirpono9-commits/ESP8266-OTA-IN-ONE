@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ESP Studio">
+<title>ESP Studio</title>
+<style>
+body{font:16px -apple-system,sans-serif;background:#10151c;color:#e8eef5;margin:0 auto;padding:16px;max-width:700px}
+input,textarea,button{box-sizing:border-box;width:100%;font-size:16px;border-radius:10px;border:1px solid #334;padding:11px;margin:5px 0;background:#1a222d;color:inherit}
+textarea{font:16px ui-monospace,Menlo,monospace;white-space:pre}
+button{background:#2f7df6;border:0;font-weight:600}
+details{margin-bottom:12px}#s{white-space:pre-wrap;background:#000;padding:12px;border-radius:10px}a{color:#7db4ff}
+</style></head><body>
+<h2>ESP Studio</h2>
+<details open><summary>Pengaturan GitHub</summary>
+<input id="repo" placeholder="username/nama-repo" autocapitalize="off" autocorrect="off">
+<input id="token" type="password" placeholder="Token GitHub (fine-grained)">
+<button id="init">Pasang proyek (sekali saja)</button>
+</details>
+<label>Kode (pakai userSetup dan userLoop)</label>
+<textarea id="code" rows="16" autocapitalize="off" autocorrect="off" spellcheck="false">#define LED 2
+
+void userSetup() {
+  pinMode(LED, OUTPUT);
+}
+
+void userLoop() {
+  digitalWrite(LED, !digitalRead(LED));
+  delay(500);
+}
+</textarea>
+<label>Library (satu nama per baris)</label>
+<textarea id="libs" rows="4" autocapitalize="off" autocorrect="off" placeholder="Adafruit SSD1306&#10;UniversalTelegramBot&#10;ArduinoJson"></textarea>
+<button id="build">Compile &amp; kirim OTA</button>
+<button id="load">Muat kode dari GitHub</button>
+<div id="s">Siap.</div>
+
+<script type="text/plain" id="t-yml">name: build
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: build
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Pasang core ESP32
+        run: |
+          URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls $URL
+          arduino-cli core install esp32:esp32 --additional-urls $URL
+      - name: Pasang library
+        run: |
+          arduino-cli lib update-index
+          tr -d '\r' < libraries.txt | while read -r lib; do
+            if [ -n "$lib" ]; then arduino-cli lib install "$lib" < /dev/null; fi
+          done
+      - name: Compile
+        run: |
+          printf '#define FW_VERSION "%s"\n#define FW_REPO "%s"\n' "$GITHUB_RUN_NUMBER" "$GITHUB_REPOSITORY" > firmware/config.h
+          arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir out firmware
+          echo "$GITHUB_RUN_NUMBER" > out/version.txt
+      - name: Terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view firmware || gh release create firmware --title firmware --notes OTA
+          gh release upload firmware out/firmware.ino.bin out/firmware.ino.merged.bin --clobber
+          gh release upload firmware out/version.txt --clobber
+</script>
+
+<script type="text/plain" id="t-ino">// Inti OTA. Kode kamu ada di user.ino
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <HTTPUpdate.h>
+#include <WebServer.h>
+#include <Preferences.h>
+#include "config.h"
+
+void userSetup();
+void userLoop();
+
+Preferences prefs;
+WebServer portal(80);
+unsigned long lastCheck = 0;
+
+void setupPortal() {
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP("ESP-Setup", "12345678");
+  portal.on("/", []() {
+    portal.send(200, "text/html", "<meta name=viewport content='width=device-width'><form method=post action=/save>SSID<br><input name=s><br>Password<br><input name=p type=password><br><button>Simpan</button></form>");
+  });
+  portal.on("/save", HTTP_POST, []() {
+    prefs.putString("s", portal.arg("s"));
+    prefs.putString("p", portal.arg("p"));
+    portal.send(200, "text/plain", "Tersimpan, restart...");
+    delay(1000);
+    ESP.restart();
+  });
+  portal.begin();
+  unsigned long start = millis();
+  while (millis() - start < 180000) { portal.handleClient(); delay(2); }
+  ESP.restart();
+}
+
+void checkUpdate() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  String base = String("https://github.com/") + FW_REPO + "/releases/download/firmware/";
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  if (!http.begin(client, base + "version.txt")) return;
+  String v = http.GET() == 200 ? http.getString() : "";
+  http.end();
+  v.trim();
+  if (v.length() == 0 || v == FW_VERSION) return;
+  Serial.println("Update ke versi " + v);
+  httpUpdate.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  if (httpUpdate.update(client, base + "firmware.ino.bin") == HTTP_UPDATE_FAILED)
+    Serial.println(httpUpdate.getLastErrorString());
+}
+
+void setup() {
+  Serial.begin(115200);
+  prefs.begin("wifi");
+  String ssid = prefs.getString("s", "");
+  // Tahan tombol BOOT setelah menyala untuk ganti WiFi
+  pinMode(0, INPUT_PULLUP);
+  delay(2000);
+  if (ssid == "" || digitalRead(0) == LOW) setupPortal();
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid.c_str(), prefs.getString("p", "").c_str());
+  for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+  checkUpdate();
+  userSetup();
+}
+
+void loop() {
+  if (millis() - lastCheck > 30000) { checkUpdate(); lastCheck = millis(); }
+  userLoop();
+}
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+const log=t=>$('s').textContent=t;
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+for(const k of ['repo','token','code','libs']){const v=store.get(k);if(v!==null)$(k).value=v;$(k).oninput=()=>store.set(k,$(k).value)}
+
+async function api(path,opt={}){
+  const r=await fetch(`https://api.github.com/repos/${$('repo').value.trim()}${path?'/'+path:''}`,{cache:'no-store',...opt,
+    headers:{Authorization:`Bearer ${$('token').value.trim()}`,Accept:'application/vnd.github+json'}});
+  if(!r.ok){const e=new Error(`GitHub ${r.status}: ${(await r.json().catch(()=>({}))).message||''}`);e.status=r.status;throw e}
+  return r.status===204?null:r.json().catch(()=>null);
+}
+const enc=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+async function save(path,text){
+  let sha;
+  try{sha=(await api('contents/'+path)).sha}catch(e){if(e.status!==404)throw e}
+  await api('contents/'+path,{method:'PUT',body:JSON.stringify({message:'update '+path,content:enc(text),sha})});
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function run(fn){
+  const b=document.querySelectorAll('button');b.forEach(x=>x.disabled=true);
+  try{await fn()}catch(e){log(e.message)}
+  b.forEach(x=>x.disabled=false);
+}
+$('init').onclick=()=>run(async()=>{
+  log('Memasang proyek...');
+  await save('.github/workflows/build.yml',$('t-yml').textContent);
+  await save('firmware/firmware.ino',$('t-ino').textContent);
+  await save('firmware/user.ino',$('code').value);
+  await save('libraries.txt',$('libs').value+'\n');
+  log('Proyek terpasang. Tekan Compile.');
+});
+$('load').onclick=()=>run(async()=>{
+  for(const [id,p] of [['code','firmware/user.ino'],['libs','libraries.txt']]){
+    $(id).value=dec((await api('contents/'+p)).content);store.set(id,$(id).value);
+  }
+  log('Kode dimuat.');
+});
+$('build').onclick=()=>run(async()=>{
+  log('Menyimpan kode...');
+  await save('firmware/user.ino',$('code').value);
+  await save('libraries.txt',$('libs').value+'\n');
+  const runs=()=>api('actions/workflows/build.yml/runs?per_page=1');
+  const old=(await runs()).workflow_runs[0]?.id;
+  const {default_branch}=await api('');
+  await api('actions/workflows/build.yml/dispatches',{method:'POST',body:JSON.stringify({ref:default_branch})});
+  for(let i=0;i<180;i++){
+    await sleep(5000);
+    const w=(await runs()).workflow_runs[0];
+    if(!w||w.id===old){log('Menunggu antrean...');continue}
+    log(`Compile #${w.run_number}: ${w.status} (${(i+1)*5} dtk)`);
+    if(w.status==='completed'){
+      if(w.conclusion==='success')log(`Berhasil. ESP32 akan update ke versi ${w.run_number} dalam sekitar 30 detik.`);
+      else{log('Compile gagal. Buka log: ');const a=document.createElement('a');a.href=w.html_url;a.textContent='lihat error';a.target='_blank';$('s').append(a)}
+      return;
+    }
+  }
+  log('Terlalu lama, cek tab Actions di GitHub.');
+});
+</script></body></html>
