@@ -1,66 +1,135 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ESP Studio">
-<title>ESP8266 Studio</title>
+<meta name="apple-mobile-web-app-title" content="ArduinoIOS">
+<meta name="theme-color" content="#00878f">
+<title>ArduinoIOS</title>
 <style>
-body{font:16px -apple-system,sans-serif;background:#10151c;color:#e8eef5;margin:0 auto;padding:16px;max-width:700px}
-input,textarea,button{box-sizing:border-box;width:100%;font-size:16px;border-radius:10px;border:1px solid #334;padding:11px;margin:5px 0;background:#1a222d;color:inherit}
-textarea{font:16px ui-monospace,Menlo,monospace;white-space:pre}
-button{background:#2f7df6;border:0;font-weight:600}
-details{margin-bottom:12px}#s{white-space:pre-wrap;background:#000;padding:12px;border-radius:10px}a{color:#7db4ff}
+*{box-sizing:border-box}body{margin:0;font:16px -apple-system,sans-serif;background:#14181d;color:#e6edf3;height:100dvh;display:flex;flex-direction:column}
+header{background:#00878f;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:8px;align-items:center}header b{flex:1;font-size:19px}
+button,input,select,.btn{font:inherit;font-size:16px;border:0;border-radius:8px;padding:10px 13px;background:#2a333d;color:inherit}
+button.go,.btn{background:#f39c12;color:#111;font-weight:700;text-decoration:none;display:inline-block}button:disabled{opacity:.5}
+main{flex:1;overflow:auto;min-height:0}section{display:none;padding:12px;height:100%;overflow:auto}section.on{display:block}
+#tab-code.on{display:flex;flex-direction:column;padding:0}
+.bar{display:flex;gap:6px;padding:6px;overflow-x:auto;flex:none}.bar button{padding:7px 12px;white-space:nowrap}
+.ed{flex:1;display:flex;min-height:0;font:16px/22px ui-monospace,Menlo,monospace}
+#nums{margin:0;padding:8px 6px;overflow:hidden;text-align:right;color:#65727f;font:inherit;background:#0d1014}
+#code{flex:1;border:0;outline:0;resize:none;padding:8px;background:#0d1014;color:#d7f3f0;font:inherit;white-space:pre;overflow:auto}
+input,select{width:100%;margin:5px 0}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #2a333d}
+nav{display:flex;background:#0d1014;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;border-radius:0;font-size:13px}nav button.on{color:#2fd5c8;font-weight:700}
+#con{white-space:pre-wrap;word-break:break-word;background:#000;padding:10px;border-radius:8px;font:13px ui-monospace,Menlo,monospace;min-height:80px}
+.err{display:block;width:100%;text-align:left;background:#4a1f24;margin:5px 0}
+#ov{display:none;position:fixed;inset:0;background:#000b;align-items:center;justify-content:center;z-index:9}#ov.on{display:flex}
+.box{background:#1f272f;border-radius:14px;padding:22px;width:84%;max-width:340px;text-align:center}
+.spin{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;border:6px solid #33414d;border-top-color:#2fd5c8;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
+.pb{height:10px;background:#33414d;border-radius:5px;overflow:hidden;margin:12px 0}#fill{height:100%;width:0;background:repeating-linear-gradient(45deg,#2fd5c8 0 10px,#00878f 10px 20px);background-size:28px 28px;transition:width .6s;animation:m .8s linear infinite}@keyframes m{to{background-position:28px 0}}
+small{color:#93a1ae}
+header,nav,.credit{flex:none}body{position:fixed;inset:0;height:auto;overflow:hidden}main{display:flex;flex-direction:column;overflow:hidden}section.on{flex:1 1 0;min-height:0;height:auto}nav{overflow-x:auto}nav button{flex:1 0 66px}
+.wm{position:fixed;top:50%;font-size:10px;letter-spacing:2px;color:#2fd5c8;opacity:.55;pointer-events:none;writing-mode:vertical-rl;transform:translateY(-50%);z-index:5}.wm.l{left:0;transform:translateY(-50%) rotate(180deg)}.wm.r{right:0}
+.credit{text-align:center;font-size:11px;padding:3px;background:#0d1014;color:#2fd5c8}
+header .btn{padding:9px 10px}textarea.fb{width:100%;font:inherit;background:#2a333d;color:inherit;border:0;border-radius:8px;padding:10px}
 </style></head><body>
-<h2>ESP Studio</h2>
-<details open><summary>Pengaturan GitHub</summary>
-<input id="repo" placeholder="username/nama-repo" autocapitalize="off" autocorrect="off">
-<input id="token" type="password" placeholder="Token GitHub (fine-grained)">
-<button id="init">Pasang proyek (sekali saja)</button>
-</details>
-<label>Kode (pakai userSetup dan userLoop)</label>
-<textarea id="code" rows="16" autocapitalize="off" autocorrect="off" spellcheck="false">#define LED 2
+<div class="wm l">FathirrX2Bot</div><div class="wm r">FathirrX2Bot</div>
+<header><b>ArduinoIOS<br><small style="color:#fff;font-size:11px">by FathirrX2Bot</small></b><a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛</a><button id="build" class="go">▶ Upload</button></header>
+<main>
+<section id="tab-code" class="on">
+<div class="bar" id="keys"></div>
+<div class="ed"><pre id="nums"></pre><textarea id="code" wrap="off" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">#define LED 2
 
-void userSetup() {
+void setup() {
   pinMode(LED, OUTPUT);
 }
 
-void userLoop() {
+void loop() {
   digitalWrite(LED, !digitalRead(LED));
   delay(500);
 }
-</textarea>
-<label>Library (satu nama per baris)</label>
-<textarea id="libs" rows="4" autocapitalize="off" autocorrect="off" placeholder="Adafruit SSD1306&#10;UniversalTelegramBot&#10;ArduinoJson"></textarea>
-<button id="build">Compile &amp; kirim OTA</button>
-<button id="load">Muat kode dari GitHub</button>
-<div id="s">Siap.</div>
+</textarea></div>
+<div class="bar"><button id="blink">Contoh Blink</button><button id="serial">Contoh Serial</button><button id="load">Muat dari GitHub</button></div>
+</section>
+<section id="tab-lib">
+<input id="q" placeholder="Cari atau ketik nama library" autocapitalize="off" autocorrect="off">
+<div id="list"></div>
+<h3>Terpasang di proyek</h3><div id="mine"></div>
+<textarea id="libs" hidden></textarea>
+<small>Daftar ini berisi library populer. Library lain: ketik nama persisnya lalu tekan Pasang. Library diunduh saat compile.</small>
+</section>
+<section id="tab-out"><div id="errs"></div><div id="con">Belum ada compile.</div></section>
+<section id="tab-wifi">
+<h3>Tambah WiFi</h3>
+<input id="ws" placeholder="Nama WiFi" autocapitalize="off" autocorrect="off">
+<input id="wp" type="password" placeholder="Sandi WiFi" autocapitalize="off">
+<button id="wadd" class="go">Simpan di HP</button>
+<h3>Alamat ESP</h3>
+<select id="wmode"><option value="arduinoios.local:8080">ESP sudah online (WiFi sama)</option><option value="192.168.4.1">ESP mode setup (WiFi ESP-Setup)</option></select>
+<div id="wl"></div>
+<small>Tekan Kirim, lalu tekan Simpan WiFi di halaman ESP. Sandi hanya disimpan di HP ini dan di ESP, tidak di GitHub. Ganti WiFi: kirim yang baru selagi ESP masih online. ESP menyimpan banyak WiFi dan memilih yang tersedia.</small>
+</section>
+<section id="tab-ota">
+<h3>Upload pertama (OTA lama)</h3>
+<p><a class="btn" id="bin" target="_blank">Download firmware.ino.bin</a></p>
+<input id="ip" placeholder="IP ESP8266, mis. 192.168.1.20" inputmode="decimal">
+<button id="openip">Buka halaman OTA</button>
+<h3>Setelah itu</h3>
+<p>Tambahkan WiFi lewat tab <b>WiFi</b> (mode setup). Selanjutnya update masuk otomatis.</p>
+</section>
+<section id="tab-proj">
+<h3>Simpan proyek</h3>
+<input id="pname" placeholder="Nama proyek">
+<button id="psave" class="go">💾 Simpan</button>
+<h3>Proyek tersimpan</h3><div id="plist"></div>
+<small>Proyek (kode dan library) disimpan di browser iPhone ini. Menghapus data browser akan menghapusnya.</small>
+</section>
+<section id="tab-fb">
+<h3>Kirim feedback</h3>
+<textarea id="fbtext" class="fb" rows="7" placeholder="Tulis saran atau error di sini"></textarea>
+<p><button id="fbsend" class="go">✉️ Kirim ke email pengembang</button></p>
+<small>Aplikasi email akan terbuka. Tekan Kirim di sana. Tujuan: fathirpono9@gmail.com</small>
+<h3>Dukung pengembang</h3>
+<a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛 Dukung di Saweria</a>
+<p><small>ArduinoIOS dikembangkan oleh FathirrX2Bot</small></p>
+</section>
+<section id="tab-set">
+<input id="repo" placeholder="username/nama-repo" autocapitalize="off" autocorrect="off">
+<input id="token" type="password" placeholder="Token GitHub">
+<button id="test">Tes koneksi</button> <p id="st"></p>
+</section>
+</main>
+<div class="credit">© Pengembang: FathirrX2Bot</div>
+<nav><button data-t="code" class="on">📝<br>Kode</button><button data-t="lib">📚<br>Library</button><button data-t="out">🖥<br>Output</button><button data-t="wifi">📶<br>WiFi</button><button data-t="ota">📡<br>OTA</button><button data-t="proj">💾<br>Proyek</button><button data-t="fb">💬<br>Feedback</button><button data-t="set">⚙️<br>Setelan</button></nav>
+<div id="ov"><div class="box"><div class="spin"></div><b id="stage"></b><div class="pb"><div id="fill"></div></div><small id="time"></small><br><br><button id="hide">Sembunyikan</button></div></div>
 
 <script type="text/plain" id="t-yml">name: build
 on: workflow_dispatch
 permissions:
   contents: write
 concurrency: build
+defaults:
+  run:
+    shell: bash
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: arduino/setup-arduino-cli@v2
-      - name: Pasang core ESP8266
+      - name: Pasang board
         run: |
           URL=https://arduino.esp8266.com/stable/package_esp8266com_index.json
-          arduino-cli core update-index --additional-urls $URL
-          arduino-cli core install esp8266:esp8266 --additional-urls $URL
+          arduino-cli core update-index --additional-urls $URL 2>&1 | tee -a /tmp/build.log
+          arduino-cli core install esp8266:esp8266 --additional-urls $URL 2>&1 | tee -a /tmp/build.log
       - name: Pasang library
         run: |
           arduino-cli lib update-index
           tr -d '\r' < libraries.txt | while read -r lib; do
-            if [ -n "$lib" ]; then arduino-cli lib install "$lib" < /dev/null; fi
+            if [ -n "$lib" ]; then arduino-cli lib install "$lib" < /dev/null 2>&1 | tee -a /tmp/build.log; fi
           done
       - name: Compile
         run: |
+          rm -f firmware/user.ino
           printf '#define FW_VERSION "%s"\n#define FW_REPO "%s"\n' "$GITHUB_RUN_NUMBER" "$GITHUB_REPOSITORY" > firmware/config.h
-          arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --output-dir out firmware
+          arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --output-dir out firmware 2>&1 | tee -a /tmp/build.log
           echo "$GITHUB_RUN_NUMBER" > out/version.txt
       - name: Terbitkan
         env:
@@ -69,10 +138,22 @@ jobs:
           gh release view firmware || gh release create firmware --title firmware --notes OTA
           gh release upload firmware out/firmware.ino.bin --clobber
           gh release upload firmware out/version.txt --clobber
+      - name: Kirim log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir /tmp/l && cd /tmp/l
+          { echo "$GITHUB_RUN_NUMBER"; tail -c 30000 /tmp/build.log; } > build.log
+          git init -q && git add build.log
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm log
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/log
 </script>
-
-<script type="text/plain" id="t-ino">// Inti OTA. Kode kamu ada di user.ino
+<script type="text/plain" id="t-core">// Inti OTA + WiFi (jangan diubah)
+#include <Arduino.h>
 #include <ESP8266WiFi.h>
+#include <ESP8266WiFiMulti.h>
+#include <ESP8266mDNS.h>
 #include <WiFiClientSecure.h>
 #include <ESP8266HTTPClient.h>
 #include <ESP8266httpUpdate.h>
@@ -83,42 +164,104 @@ jobs:
 void userSetup();
 void userLoop();
 
-ESP8266WebServer portal(80);
+static ESP8266WebServer web;
+static ESP8266WiFiMulti multi;
+static unsigned long lastCheck = 0;
 
-String readFile(const char *path) {
-  File f = LittleFS.open(path, "r");
+static String readList() {
+  File f = LittleFS.open("/wifi", "r");
   if (!f) return "";
   String v = f.readString();
   f.close();
   return v;
 }
-void writeFile(const char *path, const String &v) {
-  File f = LittleFS.open(path, "w");
+static void writeList(const String &v) {
+  File f = LittleFS.open("/wifi", "w");
   f.print(v);
   f.close();
 }
-unsigned long lastCheck = 0;
-
-void setupPortal() {
-  WiFi.mode(WIFI_AP);
-  WiFi.softAP("ESP-Setup", "12345678");
-  portal.on("/", []() {
-    portal.send(200, "text/html", "<meta name=viewport content='width=device-width'><form method=post action=/save>SSID<br><input name=s><br>Password<br><input name=p type=password><br><button>Simpan</button></form>");
+// Satu baris per WiFi: nama<TAB>sandi. skip = nama yang dibuang
+static String without(const String &skip) {
+  String all = readList(), res;
+  int a = 0;
+  while (a < (int)all.length()) {
+    int b = all.indexOf('\n', a);
+    if (b < 0) b = all.length();
+    String line = all.substring(a, b);
+    if (line.length() && line.substring(0, line.indexOf('\t')) != skip) res += line + "\n";
+    a = b + 1;
+  }
+  return res;
+}
+static String esc(String v) {
+  v.replace("&", "&amp;");
+  v.replace("<", "&lt;");
+  v.replace("\"", "&quot;");
+  return v;
+}
+static void page() {
+  String h = F("<meta charset=utf-8><meta name=viewport content='width=device-width'><style>body{font:18px sans-serif;padding:12px}input,button{font:inherit;padding:10px;margin:4px 0;width:100%;box-sizing:border-box}</style><h2>WiFi ESP8266</h2><form method=post action=/save>Nama WiFi<input name=s id=s required>Sandi<input name=p id=p type=password><button>Simpan WiFi</button></form><h3>Tersimpan</h3>");
+  String all = readList();
+  int a = 0;
+  while (a < (int)all.length()) {
+    int b = all.indexOf('\n', a);
+    if (b < 0) b = all.length();
+    String n = esc(all.substring(a, all.indexOf('\t', a)));
+    h += "<form method=post action=/del><input type=hidden name=s value=\"" + n + "\"><button>Hapus " + n + "</button></form>";
+    a = b + 1;
+  }
+  h += F("<form method=post action=/restart><button>Restart ESP</button></form><script>var q=new URLSearchParams(location.hash.slice(1));if(q.get('s')){s.value=q.get('s');p.value=q.get('p')}</scr" "ipt>");
+  web.send(200, "text/html", h);
+}
+static void back() {
+  web.sendHeader("Location", "/");
+  web.send(303);
+}
+static void routes() {
+  web.on("/", page);
+  web.on("/save", HTTP_POST, []() {
+    String s = web.arg("s");
+    if (s.length()) writeList(s + "\t" + web.arg("p") + "\n" + without(s));
+    back();
   });
-  portal.on("/save", HTTP_POST, []() {
-    writeFile("/s", portal.arg("s"));
-    writeFile("/p", portal.arg("p"));
-    portal.send(200, "text/plain", "Tersimpan, restart...");
+  web.on("/del", HTTP_POST, []() {
+    writeList(without(web.arg("s")));
+    back();
+  });
+  web.on("/restart", HTTP_POST, []() {
+    web.send(200, "text/plain", "Restart...");
     delay(1000);
     ESP.restart();
   });
-  portal.begin();
+}
+static bool connectWifi() {
+  WiFi.mode(WIFI_STA);
+  String all = readList();
+  int a = 0, count = 0;
+  while (a < (int)all.length()) {
+    int b = all.indexOf('\n', a);
+    if (b < 0) b = all.length();
+    int t = all.indexOf('\t', a);
+    multi.addAP(all.substring(a, t).c_str(), all.substring(t + 1, b).c_str());
+    count++;
+    a = b + 1;
+  }
+  for (int i = 0; count && i < 4; i++)
+    if (multi.run(8000) == WL_CONNECTED) return true;
+  return false;
+}
+static void setupMode() {
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP("ESP-Setup", "12345678");
+  web.begin(80);
   unsigned long start = millis();
-  while (millis() - start < 180000) { portal.handleClient(); delay(2); }
+  while (millis() - start < 180000 || WiFi.softAPgetStationNum() > 0) {
+    web.handleClient();
+    delay(2);
+  }
   ESP.restart();
 }
-
-void checkUpdate() {
+static void checkUpdate() {
   if (WiFi.status() != WL_CONNECTED) return;
   String base = String("https://github.com/") + FW_REPO + "/releases/download/firmware/";
   WiFiClientSecure client;
@@ -139,82 +282,121 @@ void checkUpdate() {
 void setup() {
   Serial.begin(115200);
   LittleFS.begin();
-  String ssid = readFile("/s");
-  // Tahan tombol FLASH setelah menyala untuk ganti WiFi
+  routes();
+  // Tahan tombol FLASH setelah menyala untuk masuk mode setup
   pinMode(0, INPUT_PULLUP);
   delay(2000);
-  if (ssid == "" || digitalRead(0) == LOW) setupPortal();
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid.c_str(), readFile("/p").c_str());
-  for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+  if (digitalRead(0) == LOW || !connectWifi()) setupMode();
+  web.begin(8080);
+  MDNS.begin("arduinoios");
+  Serial.println(WiFi.localIP());
   checkUpdate();
   userSetup();
 }
 
 void loop() {
+  web.handleClient();
+  MDNS.update();
   if (millis() - lastCheck > 30000) { checkUpdate(); lastCheck = millis(); }
   userLoop();
 }
 </script>
-
 <script>
 const $=id=>document.getElementById(id);
-const log=t=>$('s').textContent=t;
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-for(const k of ['repo','token','code','libs']){const v=store.get(k);if(v!==null)$(k).value=v;$(k).oninput=()=>store.set(k,$(k).value)}
+const toIno=s=>s.replace(/\bvoid(\s+)(setup|loop)(\s*)\(/g,(m,a,n,b)=>'void'+a+(n==='setup'?'userSetup':'userLoop')+b+'(');
+const fromIno=s=>s.replace(/\bvoid(\s+)user(Setup|Loop)\b/g,(m,a,n)=>'void'+a+n.toLowerCase());
+for(const k of ['repo','token','code','libs','ip']){const v=store.get(k);if(v!==null)$(k).value=v;$(k).addEventListener('input',()=>store.set(k,$(k).value))}
+if(!$('repo').value)$('repo').value='fathirpono9-commits/ESP8266-OTA-IN-ONE';
+$('code').value=fromIno($('code').value);
+const repo=()=>$('repo').value.trim();
+function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='ota')$('bin').href=`https://github.com/${repo()}/releases/download/firmware/firmware.ino.bin`}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function nums(){$('nums').textContent=$('code').value.split('\n').map((_,i)=>i+1).join('\n');$('nums').scrollTop=$('code').scrollTop}
+function setCode(v){$('code').value=v;store.set('code',v);nums()}
+$('code').addEventListener('input',nums);$('code').onscroll=()=>$('nums').scrollTop=$('code').scrollTop;nums();
+function insert(t){const c=$('code');c.setRangeText(t,c.selectionStart,c.selectionEnd,'end');c.focus();store.set('code',c.value);nums()}
+for(const k of ['Tab','{','}','(',')',';','"','=','<','>','#','[',']']){const b=document.createElement('button');b.textContent=k;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>insert(k==='Tab'?'  ':k);$('keys').append(b)}
+const ask=v=>{if(confirm('Ganti kode sekarang?'))setCode(v)};
+$('blink').onclick=()=>ask('#define LED 2\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED, !digitalRead(LED));\n  delay(500);\n}\n');
+$('serial').onclick=()=>ask('void setup() {\n  Serial.println("Halo");\n}\n\nvoid loop() {\n  delay(1000);\n}\n');
+
+const POP=['ArduinoJson','Adafruit SSD1306','Adafruit GFX Library','UniversalTelegramBot','PubSubClient','DHT sensor library','Adafruit Unified Sensor','Adafruit NeoPixel','FastLED','LiquidCrystal I2C','NTPClient','OneWire','DallasTemperature','Blynk','WiFiManager','U8g2','IRremoteESP8266','RTClib','MFRC522','WebSockets'];
+const mine=()=>$('libs').value.split('\n').map(s=>s.trim()).filter(Boolean);
+function row(name,label,fn){const d=document.createElement('div');d.className='row';const s=document.createElement('span');s.textContent=name;const b=document.createElement('button');b.textContent=label;b.onclick=fn;d.append(s,b);return d}
+function setLibs(a){$('libs').value=a.join('\n');store.set('libs',$('libs').value);libs()}
+function libs(){const q=$('q').value.trim(),m=mine();const found=POP.filter(n=>n.toLowerCase().includes(q.toLowerCase()));if(q&&!found.some(n=>n.toLowerCase()===q.toLowerCase()))found.unshift(q);
+$('list').replaceChildren(...found.map(n=>row(n,m.includes(n)?'✓':'Pasang',()=>{if(!mine().includes(n))setLibs([...mine(),n])})));
+$('mine').replaceChildren(...m.map(n=>row(n,'Hapus',()=>setLibs(mine().filter(x=>x!==n)))))}
+$('q').oninput=libs;libs();
 
 async function api(path,opt={}){
-  const r=await fetch(`https://api.github.com/repos/${$('repo').value.trim()}${path?'/'+path:''}`,{cache:'no-store',...opt,
-    headers:{Authorization:`Bearer ${$('token').value.trim()}`,Accept:'application/vnd.github+json'}});
+  if(!$('token').value.trim())throw new Error('Isi token dulu di tab Setelan.');
+  const r=await fetch(`https://api.github.com/repos/${repo()}${path?'/'+path:''}`,{cache:'no-store',...opt,headers:{Authorization:`Bearer ${$('token').value.trim()}`,Accept:'application/vnd.github+json'}});
   if(!r.ok){const e=new Error(`GitHub ${r.status}: ${(await r.json().catch(()=>({}))).message||''}`);e.status=r.status;throw e}
   return r.status===204?null:r.json().catch(()=>null);
 }
-const enc=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const enc=s=>{let b='';for(const x of new TextEncoder().encode(s))b+=String.fromCharCode(x);return btoa(b)};
 const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
 async function save(path,text){
-  let sha;
-  try{sha=(await api('contents/'+path)).sha}catch(e){if(e.status!==404)throw e}
-  await api('contents/'+path,{method:'PUT',body:JSON.stringify({message:'update '+path,content:enc(text),sha})});
+  let old;try{old=await api('contents/'+path)}catch(e){if(e.status!==404)throw e}
+  if(old&&dec(old.content)===text)return;
+  await api('contents/'+path,{method:'PUT',body:JSON.stringify({message:'update '+path,content:enc(text),sha:old?.sha})});
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function run(fn){
-  const b=document.querySelectorAll('button');b.forEach(x=>x.disabled=true);
-  try{await fn()}catch(e){log(e.message)}
-  b.forEach(x=>x.disabled=false);
-}
-$('init').onclick=()=>run(async()=>{
-  log('Memasang proyek...');
-  await save('.github/workflows/build.yml',$('t-yml').textContent);
-  await save('firmware/firmware.ino',$('t-ino').textContent);
-  await save('firmware/user.ino',$('code').value);
-  await save('libraries.txt',$('libs').value+'\n');
-  log('Proyek terpasang. Tekan Compile.');
-});
-$('load').onclick=()=>run(async()=>{
-  for(const [id,p] of [['code','firmware/user.ino'],['libs','libraries.txt']]){
-    $(id).value=dec((await api('contents/'+p)).content);store.set(id,$(id).value);
-  }
-  log('Kode dimuat.');
-});
-$('build').onclick=()=>run(async()=>{
-  log('Menyimpan kode...');
-  await save('firmware/user.ino',$('code').value);
-  await save('libraries.txt',$('libs').value+'\n');
-  const runs=()=>api('actions/workflows/build.yml/runs?per_page=1');
-  const old=(await runs()).workflow_runs[0]?.id;
-  const {default_branch}=await api('');
-  await api('actions/workflows/build.yml/dispatches',{method:'POST',body:JSON.stringify({ref:default_branch})});
-  for(let i=0;i<180;i++){
-    await sleep(5000);
-    const w=(await runs()).workflow_runs[0];
-    if(!w||w.id===old){log('Menunggu antrean...');continue}
-    log(`Compile #${w.run_number}: ${w.status} (${(i+1)*5} dtk)`);
-    if(w.status==='completed'){
-      if(w.conclusion==='success')log(`Berhasil. ESP8266 akan update ke versi ${w.run_number} dalam sekitar 30 detik.`);
-      else{log('Compile gagal. Buka log: ');const a=document.createElement('a');a.href=w.html_url;a.textContent='lihat error';a.target='_blank';$('s').append(a)}
-      return;
+const show=(p,t)=>{$('fill').style.width=p+'%';$('stage').textContent=t};
+const out=t=>$('con').textContent=t;
+function errors(log){$('errs').replaceChildren();const seen=new Set();
+  for(const m of log.matchAll(/firmware\.ino:(\d+):(\d+): (?:fatal )?error: (.*)/g)){if(seen.has(m[0]))continue;seen.add(m[0]);
+    const b=document.createElement('button');b.className='err';b.textContent=`❌ Baris ${m[1]}: ${m[3]}`;
+    b.onclick=()=>{tab('code');const l=$('code').value.split('\n'),n=+m[1]-1,s=l.slice(0,n).join('\n').length+(n?1:0);$('code').focus();$('code').setSelectionRange(s,s+(l[n]||'').length);$('code').scrollTop=Math.max(0,n*22-60);nums()};
+    $('errs').append(b)}}
+$('build').onclick=async()=>{
+  $('build').disabled=true;$('errs').replaceChildren();out('');$('ov').classList.add('on');const t0=Date.now();
+  const timer=setInterval(()=>$('time').textContent=Math.round((Date.now()-t0)/1000)+' detik',500);
+  try{
+    show(5,'Menyimpan kode...');
+    await save('.github/workflows/build.yml',$('t-yml').textContent);
+    await save('firmware/core.cpp',$('t-core').textContent);
+    await save('firmware/firmware.ino',toIno($('code').value));
+    await save('libraries.txt',$('libs').value+'\n');
+    show(15,'Menunggu GitHub...');
+    const runs=async()=>(await api('actions/workflows/build.yml/runs?per_page=1')).workflow_runs[0];
+    let old;for(let i=0;;i++){try{old=(await runs())?.id;break}catch(e){if(e.status!==404||i>5)throw e;await sleep(4000)}}
+    const {default_branch}=await api('');
+    await api('actions/workflows/build.yml/dispatches',{method:'POST',body:JSON.stringify({ref:default_branch})});
+    let w;
+    for(let i=0;i<200;i++){
+      await sleep(4000);w=await runs();if(!w||w.id===old){w=null;continue}
+      const steps=(await api(`actions/runs/${w.id}/jobs`)).jobs[0]?.steps||[];
+      const cur=steps.find(s=>s.status==='in_progress');
+      const done=steps.filter(s=>s.status==='completed').length;
+      if(cur)show(20+Math.min(75,done*9),cur.name+'...');
+      if(w.status==='completed')break;
     }
-  }
-  log('Terlalu lama, cek tab Actions di GitHub.');
-});
+    if(!w||w.status!=='completed')throw new Error('Terlalu lama. Cek tab Actions di GitHub.');
+    show(97,'Mengambil log...');
+    let log='';try{const t=dec((await api('contents/build.log?ref=log')).content);if(t.split('\n')[0]===String(w.run_number))log=t.slice(t.indexOf('\n')+1)}catch{}
+    const ok=w.conclusion==='success';
+    out((ok?`✅ BERHASIL, versi ${w.run_number}\n\n`:'❌ GAGAL\n\n')+(log||'Log tidak tersedia. Lihat: '+w.html_url));
+    errors(log);tab('out');
+  }catch(e){out('❌ '+e.message);tab('out')}
+  clearInterval(timer);$('ov').classList.remove('on');$('build').disabled=false;
+};
+$('hide').onclick=()=>$('ov').classList.remove('on');
+$('load').onclick=async()=>{try{const c=fromIno(dec((await api('contents/firmware/firmware.ino')).content));const l=dec((await api('contents/libraries.txt')).content);ask(c);setLibs(l.split('\n').filter(Boolean))}catch(e){alert(e.message)}};
+$('test').onclick=async()=>{try{await api('');$('st').textContent='✅ Terhubung'}catch(e){$('st').textContent='❌ '+e.message}};
+const wifis=()=>{try{return JSON.parse(store.get('wifi'))||[]}catch{return[]}};
+let wmem=wifis();
+function wdraw(){$('wl').replaceChildren(...wmem.map((w,i)=>{const d=row(w.s,'Kirim',()=>window.open(`http://${$('wmode').value}/#${new URLSearchParams(w)}`,'_blank'));const x=document.createElement('button');x.textContent='✕';x.onclick=()=>{wmem.splice(i,1);store.set('wifi',JSON.stringify(wmem));wdraw()};d.append(x);d.firstChild.style.flex=1;return d}))}
+$('wadd').onclick=()=>{const s=$('ws').value,p=$('wp').value;if(!s)return;wmem=[...wmem.filter(w=>w.s!==s),{s,p}];store.set('wifi',JSON.stringify(wmem));$('ws').value=$('wp').value='';wdraw()};
+wdraw();
+const projects=()=>{try{return JSON.parse(store.get('projects'))||[]}catch{return[]}};
+let pmem=projects();
+const pkeep=()=>store.set('projects',JSON.stringify(pmem));
+function pdraw(){$('plist').replaceChildren(...pmem.map((p,i)=>{const d=row(p.n,'Buka',()=>{if(!confirm(`Buka "${p.n}"? Kode yang belum disimpan akan hilang.`))return;setCode(p.c);setLibs(p.l.split('\n').filter(Boolean));$('pname').value=p.n;tab('code')});const x=document.createElement('button');x.textContent='✕';x.onclick=()=>{if(confirm(`Hapus "${p.n}"?`)){pmem.splice(i,1);pkeep();pdraw()}};d.append(x);d.firstChild.style.flex=1;return d}))}
+$('psave').onclick=()=>{const n=$('pname').value.trim();if(!n)return alert('Isi nama proyek dulu.');if(pmem.some(p=>p.n===n)&&!confirm(`Timpa "${n}"?`))return;pmem=[{n,c:$('code').value,l:$('libs').value},...pmem.filter(p=>p.n!==n)];pkeep();pdraw()};
+pdraw();
+$('fbsend').onclick=()=>{const t=$('fbtext').value.trim();if(!t)return alert('Tulis feedback dulu.');location.href='mailto:fathirpono9@gmail.com?subject='+encodeURIComponent('Feedback ArduinoIOS')+'&body='+encodeURIComponent(t)};
+$('openip').onclick=()=>{const ip=$('ip').value.trim();if(ip)window.open('http://'+ip.replace(/^https?:\/\//,''),'_blank')};
 </script></body></html>
