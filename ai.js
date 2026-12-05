@@ -30,6 +30,7 @@ const sistem=()=>`Kamu asisten AI di dalam aplikasi ArduinoIOS: aplikasi web unt
 /* ---------- gaya ---------- */
 const css=document.createElement('style');
 css.textContent=`
+#ai-bd[hidden],#ai-pn[hidden],#ai-pn [hidden]{display:none!important}
 #ai-orb{position:fixed;left:0;top:0;width:58px;height:58px;margin:0;padding:0;border:0;border-radius:50%;z-index:9996;
   display:flex;align-items:center;justify-content:center;font:800 18px Orbitron,ui-sans-serif,-apple-system,sans-serif;color:#041113;
   background:radial-gradient(circle at 32% 26%,#b9f7fa,#3fd0d6 46%,#00878f);box-shadow:0 6px 22px #3fd0d688,0 2px 8px #000b;
