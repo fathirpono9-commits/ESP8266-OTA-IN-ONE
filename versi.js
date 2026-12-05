@@ -1,6 +1,6 @@
 // Penanda versi: membandingkan halaman yang terbuka, server Pages, dan isi repo
 (()=>{
-const VERSI='ac1ef16';
+const VERSI='3e53395';
 const kotak=document.createElement('button');
 kotak.id='aios-versi';
 kotak.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 2px);z-index:9997;font:700 10px ui-monospace,Menlo,monospace;padding:3px 8px;border:0;border-radius:20px;background:#555;color:#fff;box-shadow:0 2px 8px #0008';
