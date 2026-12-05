@@ -228,7 +228,7 @@ void loop() {
 <small>Aplikasi email akan terbuka. Tekan Kirim di sana. Tujuan: fathirpono9@gmail.com</small>
 <h3>Dukung pengembang</h3>
 <a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛 Dukung di Saweria</a>
-<p><small>Pengembang : FathirrX2Bot • Tim : ArduinoIOS</small></p>
+<p><small>Pengembang : FathirrX2Bot • Tim : ArduinoIOS</small><br><small>Aplikasi mengirim ID acak dan jenis sistem (iOS/Android) untuk menghitung perangkat online.</small></p>
 </section>
 <section id="tab-set"><h3>🌐 Bahasa / Language</h3><select id="lang"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select><h3>Board</h3><select id="board"><option value="nodemcuv2">NodeMCU 1.0 (ESP-12E)</option><option value="d1_mini">LOLIN / Wemos D1 mini</option><option value="nodemcu">NodeMCU 0.9</option><option value="d1">Wemos D1 R2</option><option value="generic">ESP8266 generik</option><option value="esp32">ESP32 Dev Module</option><option value="esp32s3">ESP32-S3</option><option value="esp32c3">ESP32-C3</option></select><small>ESP32: flash pertama pakai firmware.ino.merged.bin di alamat 0x0 (web flasher), setelah itu OTA seperti biasa. Arduino Uno/Nano tidak bisa karena tidak punya WiFi.</small><h3>Tampilan</h3><button id="theme"></button><h3>GitHub</h3>
 <input id="repo" placeholder="username/nama-repo" autocapitalize="off" autocorrect="off">
@@ -1164,4 +1164,60 @@ function jelaskan(){
 new MutationObserver(()=>{$('penjelas').textContent='';jelaskan()}).observe($('con'),{childList:true,characterData:true,subtree:true});
 if(!store.get('guide')){tab('help');store.set('guide','1')}
 </script>
+<style>
+/* editor bergaya IDE */
+#tab-code.on{background:#080c10;animation:none}
+#idebar{order:1;display:flex;align-items:center;gap:6px;padding:6px 8px;flex:none}
+#idefile{flex:1;min-width:0;font:600 13px ui-monospace,Menlo,monospace;color:#9fb3bd;white-space:nowrap;overflow:hidden}
+#idefile b{color:#3fd5c8}#idefile small{margin-left:8px;color:#5d717c}
+#idebar button{padding:7px 11px;font-size:13px;border-radius:10px;background:#141c23;border:1px solid #223039;box-shadow:none}
+#idebar .ketikan{display:none}
+#idebar #iderun{background:#3fd5c8;color:#04110f;font-weight:800;border:0}
+#tab-code .ed{order:2;margin:0 8px;border:1px solid #1d3a42;border-radius:14px;overflow:hidden;box-shadow:0 0 24px #00a3ad22 inset,0 6px 20px #0006;min-height:90px}
+#tab-code #nums{background:#0a1015;border-right:1px solid #1d2a31;min-width:36px;color:#47606c}
+#tab-code #hlw{background:#0b1218}
+#tab-code .alat{order:3;display:none}#tab-code.alat-buka .alat{display:flex}
+#tab-code #sug{order:4}
+#tab-code #keys{order:5;padding:6px 8px;gap:5px}
+#tab-code #keys button{min-width:38px;padding:8px 10px;font:600 16px ui-monospace,Menlo,monospace;background:#141c23;border:1px solid #223039;border-bottom:3px solid #0a0f13;border-radius:9px}
+#tab-code .alat button,#tab-code .alat select,#tab-code .alat label span{font-size:13px}
+#tab-code #dock{order:6;height:96px}#tab-code #dock.min{height:46px}
+body.light #tab-code.on,body.light #tab-code #hlw,body.light #tab-code #nums{background:#fff}
+body.light #idebar button,body.light #tab-code #keys button{background:#e6eef1;color:#10222a;border-color:#cbd9de}
+/* saat keyboard terbuka: sisakan ruang untuk kode */
+body.ketik{bottom:auto}
+body.ketik header,body.ketik nav,body.ketik .credit,body.ketik #dock,body.ketik .alat,body.ketik #aios-umum{display:none!important}
+body.ketik #idebar{padding-top:calc(env(safe-area-inset-top) + 4px)}
+body.ketik #idebar .ketikan{display:inline-block}body.ketik #idealat{display:none}
+body.ketik #tab-code .ed{margin:0 4px;min-height:0}
+body.ketik #tab-code #keys{padding:4px}
+</style>
+<script>
+(()=>{
+const t=$('tab-code'),c=$('code');
+for(const id of ['sall','scan'])$(id).closest('.bar').classList.add('alat');
+const bar=document.createElement('div');bar.id='idebar';
+bar.innerHTML='<span id="idefile"><b>●</b> sketch.ino<small id="idepos"></small></span><button id="idealat">🧰 Alat</button><button class="ketikan" id="ideurung">↩️</button><button class="ketikan" id="iderun">▶ Upload</button><button class="ketikan" id="ideok">✓</button>';
+t.prepend(bar);
+$('idealat').onclick=()=>t.classList.toggle('alat-buka');
+const pos=()=>{const a=c.value.slice(0,c.selectionStart).split('\n');$('idepos').textContent='Brs '+a.length+' : '+(a[a.length-1].length+1);};
+for(const e of ['input','click','keyup','focus'])c.addEventListener(e,pos);
+document.addEventListener('selectionchange',()=>{if(document.activeElement===c)pos();});
+pos();
+for(const id of ['ideurung','iderun','ideok'])$(id).onpointerdown=e=>e.preventDefault();
+$('ideurung').onclick=()=>$('undo').click();
+$('ideok').onclick=()=>c.blur();
+$('iderun').onclick=()=>{c.blur();$('build').click();};
+const vv=window.visualViewport;
+function pas(){
+  const k=document.body.classList.contains('ketik');
+  document.body.style.height=k&&vv?vv.height+'px':'';
+  document.body.style.top=k&&vv?vv.offsetTop+'px':'';
+}
+c.addEventListener('focus',()=>{if(!matchMedia('(pointer:coarse)').matches)return;document.body.classList.add('ketik');pas();setTimeout(pas,350);});
+c.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==c){document.body.classList.remove('ketik');pas();}},150));
+if(vv){vv.addEventListener('resize',pas);vv.addEventListener('scroll',pas);}
+})();
+</script>
+<script src="status.js"></script>
 </body></html>
