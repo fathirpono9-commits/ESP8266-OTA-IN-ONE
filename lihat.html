@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CCTV Live - ArduinoIOS</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap">
+<style>body{margin:0 auto;max-width:720px;padding:16px;background:#0a0d10;color:#eef3f5;font-family:sans-serif;text-align:center}
+h2,footer{font-family:Orbitron,sans-serif}video{width:100%;background:#000;border-radius:18px;min-height:240px}
+input,button{box-sizing:border-box;width:100%;font-size:18px;padding:12px;margin:6px 0;border-radius:12px;border:0}button{background:#3fd0d6;font-weight:700;color:#041113}
+footer{font-size:10px;color:#2fd5c8;padding:16px}</style></head><body>
+<h2>CCTV LIVE</h2>
+<video id="v" autoplay playsinline muted controls></video>
+<input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN 6 angka">
+<button id="go">Tonton</button>
+<p id="st">Minta PIN ke pemilik kamera.</p>
+<footer>Pengembang : FathirrX2Bot • Tim : ArduinoIOS</footer>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let peer;
+$('go').onclick=()=>{
+  const id=location.hash.slice(1);
+  if(!id)return $('st').textContent='Link tidak lengkap.';
+  if(typeof Peer==='undefined')return $('st').textContent='Layanan live gagal dimuat.';
+  if(peer)peer.destroy();
+  peer=new Peer();$('st').textContent='Menyambung...';
+  peer.on('open',()=>{
+    const c=peer.connect(id);
+    c.on('open',()=>c.send($('pin').value.trim()));
+    c.on('data',d=>{if(d==='salah')$('st').textContent='PIN salah.';});
+    c.on('close',()=>$('st').textContent='Siaran berakhir.');
+  });
+  peer.on('call',call=>{
+    call.answer();
+    call.on('stream',s=>{$('v').srcObject=s;$('v').play().catch(()=>{});$('st').textContent='🔴 Live';});
+  });
+  peer.on('error',e=>$('st').textContent=e.type==='peer-unavailable'?'Kamera tidak sedang siaran.':'Gagal: '+e.type);
+};
+</script></body></html>

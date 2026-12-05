@@ -3,41 +3,109 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin ArduinoIOS</title>
 <style>
-body{margin:0;padding:14px;background:#10171c;color:#fff;font-family:sans-serif}
-input,button{box-sizing:border-box;width:100%;font-size:16px;padding:12px;margin:6px 0;border-radius:10px;border:0}
-button{background:#00878f;color:#fff}pre{white-space:pre-wrap}
+*{box-sizing:border-box}body{margin:0 auto;max-width:520px;padding:16px;background:#0a0d10;color:#eef3f5;font:15px/1.5 -apple-system,sans-serif}
+.card{background:#12171c;border:1px solid #1f272e;border-radius:18px;padding:14px;margin:12px 0}
+input,textarea,button{font:inherit;font-size:16px;width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #26313a;background:#1a2127;color:#eef3f5}
+button{font-weight:700;background:#3fd0d6;color:#041113;border:0}#tutup{background:#ff4d6d;color:#fff}#buka{background:#8dff9a}
+label{display:flex;gap:10px;align-items:center;margin:8px 0}label input{width:22px;height:22px;margin:0}
+.angka{font-size:56px;font-weight:800;text-align:center;color:#3fd0d6}pre{white-space:pre-wrap}
 </style></head><body>
-<h2>🛠 Admin: update aplikasi</h2>
-<input id="repo" value="fathirpono9-commits/ESP8266-OTA-IN-ONE" autocapitalize="off">
+<h2>🛠 Admin ArduinoIOS</h2>
+<div class="card"><input id="repo" value="fathirpono9-commits/ESP8266-OTA-IN-ONE" autocapitalize="off">
 <input id="token" type="password" placeholder="Token GitHub (Contents: Read and write)">
-<input id="file" type="file" accept=".html" multiple>
-<button id="up">⬆️ Update sekarang</button>
+<button id="masuk">Muat status sekarang</button><p id="kini">Status belum dimuat.</p></div>
+
+<div class="card"><h3>📱 Perangkat online</h3><div class="angka" id="jml">0</div><p id="rinci">Menunggu data...</p>
+<small>Perkiraan: yang membuka aplikasi dalam 75 detik terakhir. Tunggu sekitar 1 menit setelah halaman dibuka.</small></div>
+
+<div class="card"><h3>⛔ Istirahatkan server</h3>
+<textarea id="pesan" rows="3">Server sedang diistirahatkan. Coba lagi nanti.</textarea>
+<button id="tutup">Istirahatkan sekarang</button><button id="buka">Aktifkan lagi</button></div>
+
+<div class="card"><h3>📢 Pengumuman dan fitur</h3>
+<input id="umum" placeholder="Teks pengumuman (kosong = tidak ada)">
+<label><input type="checkbox" id="matiUpload">Matikan Upload</label>
+<label><input type="checkbox" id="matiKamera">Matikan Kamera</label>
+<label><input type="checkbox" id="matiLive">Matikan Live</label>
+<button id="simpan">Simpan</button></div>
+
+<div class="card"><h3>⬆️ Update file</h3><input id="file" type="file" accept=".html,.js" multiple><button id="up">Update sekarang</button></div>
 <pre id="log"></pre>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const tulis=t=>$('log').textContent+=t+'\n';
+const tulis=t=>$('log').textContent=t+'\n'+$('log').textContent;
 const b64=buf=>{let s='';for(const x of new Uint8Array(buf))s+=String.fromCharCode(x);return btoa(s);};
+const KOTAK=['matiUpload','matiKamera','matiLive'];
+let st={},dimuat=false;
+
+async function gh(nama,opt={}){
+  const token=$('token').value.trim();
+  if(!token)throw new Error('Isi token dulu.');
+  return fetch('https://api.github.com/repos/'+$('repo').value.trim()+'/contents/'+nama,
+    {...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+}
+async function kirim(nama,buf){
+  const lama=await gh(nama);
+  if(!lama.ok&&lama.status!==404)throw new Error('Cek repo/token ('+lama.status+')');
+  const sha=lama.ok?(await lama.json()).sha:undefined;
+  const r=await gh(nama,{method:'PUT',body:JSON.stringify({message:'Admin: '+nama,content:b64(buf),sha})});
+  if(!r.ok)throw new Error('Gagal ('+r.status+')');
+}
+function tampil(){
+  $('kini').textContent=st.istirahat?'🔴 Sedang DIISTIRAHATKAN':'🟢 Aktif';
+  if(st.pesan)$('pesan').value=st.pesan;
+  $('umum').value=st.umum||'';KOTAK.forEach(k=>$(k).checked=!!st[k]);
+}
+async function muat(){
+  const r=await gh('status.json');
+  if(r.status===404)st={};
+  else if(!r.ok)throw new Error('Cek repo/token ('+r.status+')');
+  else{const d=await r.json();st=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));}
+  dimuat=true;tampil();
+}
+async function ubah(perubahan){
+  try{
+    if(!dimuat)return alert('Tekan "Muat status sekarang" dulu.');
+    const baru={...st,...perubahan};
+    await kirim('status.json',new TextEncoder().encode(JSON.stringify(baru)));
+    st=baru;tampil();tulis('✅ Tersimpan. Berlaku di pengguna sekitar 1–3 menit.');
+  }catch(e){tulis('❌ '+e.message);}
+}
+$('masuk').onclick=async()=>{try{await muat();tulis('✅ Status dimuat');}catch(e){tulis('❌ '+e.message);}};
+$('tutup').onclick=()=>{if(confirm('Semua pengguna tidak bisa memakai aplikasi. Lanjut?'))ubah({istirahat:true,pesan:$('pesan').value.trim()});};
+$('buka').onclick=()=>ubah({istirahat:false});
+$('simpan').onclick=()=>ubah({umum:$('umum').value.trim(),...Object.fromEntries(KOTAK.map(k=>[k,$(k).checked]))});
+
 $('up').onclick=async()=>{
-  const files=[...$('file').files],token=$('token').value.trim(),repo=$('repo').value.trim();
-  if(!token||!files.length)return alert('Isi token dan pilih file.');
-  const boleh=['index.html','kamera.html','admin.html'];
+  const files=[...$('file').files];
+  if(!files.length)return alert('Pilih file.');
+  const boleh=['index.html','kamera.html','admin.html','grafik.html','lihat.html','status.js'];
   const salah=files.find(f=>!boleh.includes(f.name));
   if(salah)return alert('Nama file harus '+boleh.join(', ')+'. Yang dipilih: '+salah.name);
   if(!confirm('Timpa '+files.map(f=>f.name).join(', ')+'?'))return;
-  $('up').disabled=true;$('log').textContent='';
   for(const f of files){
-    try{
-      const url='https://api.github.com/repos/'+repo+'/contents/'+f.name;
-      const h={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
-      const lama=await fetch(url,{headers:h,cache:'no-store'});
-      if(!lama.ok&&lama.status!==404)throw new Error('Cek repo/token ('+lama.status+')');
-      const sha=lama.ok?(await lama.json()).sha:undefined;
-      const r=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'Update '+f.name,content:b64(await f.arrayBuffer()),sha})});
-      if(!r.ok)throw new Error('Gagal ('+r.status+')');
-      tulis('✅ '+f.name);
-    }catch(e){tulis('❌ '+f.name+': '+e.message);}
+    try{await kirim(f.name,await f.arrayBuffer());tulis('✅ '+f.name);}
+    catch(e){tulis('❌ '+f.name+': '+e.message);}
   }
-  tulis('Selesai. Tunggu beberapa menit, lalu muat ulang aplikasi.');
-  $('up').disabled=false;
 };
+
+const hadir=new Map();
+function catat(m){
+  try{const d=JSON.parse(m);if(typeof d.id==='string'&&d.id.length<20)hadir.set(d.id,{os:['iOS','Android'].includes(d.os)?d.os:'Lainnya',t:Date.now()});}catch{}
+  hitung();
+}
+function hitung(){
+  for(const [k,v] of hadir)if(Date.now()-v.t>75000)hadir.delete(k);
+  $('jml').textContent=hadir.size;
+  const n={};for(const v of hadir.values())n[v.os]=(n[v.os]||0)+1;
+  $('rinci').textContent=Object.entries(n).map(([o,j])=>o+': '+j).join(' • ')||'Belum ada yang terdeteksi.';
+}
+setInterval(hitung,5000);
+if(window.mqtt){
+  const mq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+  mq.on('connect',()=>mq.subscribe('arduinoios/fathirpono9/hadir'));
+  mq.on('message',(t,m)=>catat(m.toString()));
+}else $('rinci').textContent='Gagal memuat pustaka hitung perangkat.';
 </script></body></html>

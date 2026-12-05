@@ -3,48 +3,82 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kamera AI - ArduinoIOS</title>
 <style>
-body{margin:0;padding:14px;background:#10171c;color:#fff;font-family:sans-serif}
-video{width:100%;border-radius:12px;background:#000}
-button,input,select{font-size:16px;padding:10px;border-radius:10px;border:0;margin:4px 0}
-button{background:#00878f;color:#fff}
-.row{display:flex;gap:6px}.row input{flex:1;min-width:0}
-code{word-break:break-all;color:#3fd0d6}
+*{box-sizing:border-box}body{margin:0 auto;max-width:520px;padding:16px;background:#0a0d10;color:#eef3f5;font:15px/1.5 -apple-system,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}header b{font:600 15px Orbitron,sans-serif;letter-spacing:1px}
+a{color:#3fd0d6;text-decoration:none}
+.card{background:#12171c;border:1px solid #1f272e;border-radius:18px;padding:14px;margin:12px 0}
+video{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:18px;background:#000;display:block}
+h3{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#7d8d96;margin:0 0 8px}
+#info{font-size:26px;text-transform:none;letter-spacing:0;color:#fff;text-align:center;margin:12px 0 0}
+#st{text-align:center;color:#7d8d96;margin:6px}
+button,input,select{font:inherit;font-size:16px;width:100%;padding:12px;margin:4px 0;border-radius:12px;border:1px solid #26313a;background:#1a2127;color:#eef3f5}
+button{cursor:pointer;font-weight:600}#start,#rt{background:#3fd0d6;color:#041113;border:0}
+[hidden]{display:none!important}
+.row{display:flex;gap:6px}.row input{flex:1;min-width:0}.row button{width:auto;white-space:nowrap}
+#rl div{display:flex;justify-content:space-between;align-items:center;gap:8px}#rl button{width:auto}
+summary{font-weight:600;cursor:pointer;padding:4px 0}li{margin:5px 0}
+code{word-break:break-all;color:#3fd0d6}pre{overflow-x:auto;background:#05080a;padding:10px;border-radius:12px;font-size:12px}
+footer{text-align:center;font:600 10px Orbitron,sans-serif;color:#2fd5c8;padding:16px 0}
+video{aspect-ratio:auto;height:38vh}body{padding-bottom:96px}#info{margin:6px 0 0;font-size:20px}#st{margin:0}
+#atas{display:flex;gap:6px}
+#tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:#12171c;border-top:1px solid #26313a;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:9}
+#tabbar button{background:none;border:0;margin:0;padding:8px 2px;font-size:12px;color:#7d8d96;line-height:1.6}
+#tabbar button.on{background:#1d3a40;color:#3fd0d6}
+.hal{display:none}.hal.on{display:block}
 </style></head><body>
-<a id="balik" href="./index.html" style="color:#3fd0d6">◀ Kembali</a>
-<h2>📷 Kamera AI</h2>
+<header><a id="balik" href="./index.html">‹ Kembali</a><b>KAMERA AI</b><span style="width:60px"></span></header>
 <video id="v" autoplay playsinline muted></video>
-<button id="start">Nyalakan kamera</button>
-<p id="st">Belum aktif</p>
-<select id="mode">
-  <option value="ai">Kenali benda (latihan)</option>
-  <option value="gerak">Deteksi gerak</option>
-  <option value="warna">Deteksi warna (tengah gambar)</option>
-  <option value="qr">Baca QR</option>
-  <option value="wajah">Deteksi wajah</option>
-</select>
 <h3 id="info">-</h3>
-<div id="latih">
-  <div id="kelas"></div>
-  <button id="simpan">💾 Simpan latihan</button>
-  <button id="hapus">🗑 Hapus latihan</button>
-</div>
-<h3>⚙️ Aturan otomatis (tanpa ngoding)</h3>
-<p>Kalau kamera melihat...</p>
-<select id="rk"></select>
-<input id="rq" placeholder="Isi teks QR" hidden>
-<p>maka</p>
-<select id="rp"><option value="LED">LED bawaan</option><option>D1</option><option>D2</option><option>D5</option><option>D6</option><option>D7</option></select>
-<select id="rs"><option value="1">NYALA</option><option value="0">MATI</option></select>
-<button id="rt">➕ Tambah aturan</button>
-<div id="rl"></div>
-<button id="rc">📋 Salin sketch ESP8266</button> <small>Cukup sekali: tempel di tab Kode, lalu Upload.</small>
-<h3>Foto</h3>
-<button id="foto">📸 Simpan foto</button><br>
-<input id="tgt" type="password" placeholder="Token bot Telegram">
-<input id="tgc" inputmode="numeric" placeholder="Chat ID">
-<button id="kirim">✉️ Kirim foto ke Telegram</button>
-<p>Topik MQTT (salin ke sketch):<br><code id="tp"></code></p>
+<p id="st">Belum aktif</p>
+<div id="atas"><button id="start">Nyalakan kamera</button>
+<button id="ganti">🔄 Kamera depan</button></div>
+<section class="hal on" id="h-mode"><div class="card"><h3>Mode</h3>
+<select id="mode"><option value="ai">Kenali benda (latihan)</option><option value="gerak">Deteksi gerak</option><option value="warna">Deteksi warna</option><option value="qr">Baca QR</option><option value="wajah">Deteksi wajah</option></select>
+<div id="latih"><div id="kelas"></div><div class="row"><button id="simpan" style="flex:1">Simpan latihan</button><button id="hapus">Hapus</button></div></div></div>
+</section><section class="hal" id="h-aturan"><div class="card"><h3>Aturan otomatis</h3>
+Kalau kamera melihat<select id="rk"></select><input id="rq" placeholder="Isi teks QR" hidden>
+maka<div class="row"><select id="rp"><option value="LED">LED bawaan</option><option>D1</option><option>D2</option><option>D5</option><option>D6</option><option>D7</option></select><select id="rs"><option value="1">NYALA</option><option value="0">MATI</option></select></div>
+<button id="rt">Tambah aturan</button><div id="rl"></div>
+<button id="rc">Salin sketch ESP8266</button></div>
+<p style="color:#7d8d96">Topik: <code id="tp"></code></p></section><section class="hal" id="h-panduan"><details class="card" id="panduan" open><summary>📘 Panduan: buzzer bunyi saat ada gerakan</summary>
+<p><b>1. Pasang kabel</b> (pakai <b>buzzer aktif</b>)</p><ul><li>Kaki <b>+</b> buzzer → <b>D5</b></li><li>Kaki <b>−</b> buzzer → <b>GND</b></li></ul>
+<p><b>2. Hubungkan ke kode</b> (cukup sekali)</p><ol><li>Tekan <b>Salin sketch ESP8266</b> di atas.</li><li>Kembali ke aplikasi, buka tab <b>Kode</b>, hapus isinya, lalu tempel.</li><li>Pastikan library <b>PubSubClient</b> terpasang di tab Library.</li><li>Tekan <b>▶ Upload</b>, tunggu ✅, lalu tekan RST di ESP.</li></ol>
+<p><b>3. Buat aturan</b></p><ul><li>Ada gerakan → D5 → NYALA</li><li>Tidak ada gerakan → D5 → MATI</li></ul>
+<p><b>4. Jalankan</b></p><ol><li>Nyalakan kamera, pilih mode <b>Deteksi gerak</b>.</li><li>Biarkan halaman ini tetap terbuka.</li><li>Gerakkan tangan di depan kamera: buzzer bunyi.</li></ol>
+<p><b>Contoh lain</b> (pilih mode yang sesuai)</p><ul><li>Warna merah → D1 NYALA (LED merah)</li><li>Ada wajah → D6 NYALA (relay)</li><li>Benda: Benda A → D5 NYALA (latih dulu "Latar kosong" dan "Benda A")</li><li>QR berisi BUKA → LED NYALA</li></ul>
+<p><b>Mau bunyi 3 kali saja?</b> Di sketch, ganti seluruh fungsi <code>terima</code> dengan:</p>
+<pre>void terima(char* topic, byte* data, unsigned int len) {
+  String p;
+  for (unsigned int i = 0; i &lt; len; i++) p += (char)data[i];
 
+  if (p == "D5,1") {
+    pinMode(D5, OUTPUT);
+    for (int i = 0; i &lt; 3; i++) {
+      digitalWrite(D5, HIGH);
+      delay(150);
+      digitalWrite(D5, LOW);
+      delay(150);
+    }
+  }
+}</pre>
+<p><b>Tidak jalan?</b> Cek: status ✅ Siap, ESP dapat internet, topik di sketch sama dengan di bawah, dan ada aturannya.</p></details>
+</section><section class="hal" id="h-live"><div class="card"><h3>CCTV live</h3>
+<button id="siar">Mulai siaran</button><p id="ssiar">Siaran mati</p>
+<div id="info_siar" hidden>PIN: <b id="pin" style="font-size:26px;letter-spacing:4px"></b><br><code id="link"></code><button id="bagi">Bagikan link</button></div>
+<p style="color:#7d8d96">Link dan PIN memberi akses menonton. Beri hanya ke orang yang kamu percaya. HP ini harus tetap menyala dengan halaman terbuka.</p></div></section>
+<section class="hal" id="h-foto"><details class="card" open><summary>Foto dan Telegram</summary><button id="foto">Simpan foto</button><input id="tgt" type="password" placeholder="Token bot Telegram"><input id="tgc" inputmode="numeric" placeholder="Chat ID"><button id="kirim">Kirim foto ke Telegram</button></details>
+</section>
+<footer>Pengembang : FathirrX2Bot • Tim : ArduinoIOS</footer>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<nav id="tabbar"><button data-h="mode" class="on">🎯<br>Mode</button><button data-h="aturan">⚙️<br>Aturan</button><button data-h="panduan">📘<br>Panduan</button><button data-h="live">📡<br>Live</button><button data-h="foto">📸<br>Foto</button></nav>
+<script>
+document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabbar button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.hal').forEach(h=>h.classList.toggle('on',h.id==='h-'+b.dataset.h));
+  scrollTo(0,0);
+});
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.6"></script>
@@ -154,10 +188,29 @@ nama.forEach((n,i)=>{
   d.append(inp,b);$('kelas').append(d);
 });
 
+let arah=localStorage.camArah||'environment';
+const ambilKamera=()=>navigator.mediaDevices.getUserMedia({video:{facingMode:arah}});
+function labelKamera(){
+  $('ganti').textContent=arah==='user'?'🔄 Kamera belakang':'🔄 Kamera depan';
+  $('v').style.transform=arah==='user'?'scaleX(-1)':'';
+}
+labelKamera();
+$('ganti').onclick=async()=>{
+  arah=arah==='user'?'environment':'user';localStorage.camArah=arah;labelKamera();
+  lama=null;pesan='';
+  if(!$('v').srcObject)return;
+  $('ganti').disabled=true;
+  try{
+    $('v').srcObject.getTracks().forEach(t=>t.stop());
+    $('v').srcObject=await ambilKamera();await $('v').play();
+    gantiSiaran();
+  }catch(e){$('st').textContent='Gagal ganti kamera: '+e.message;}
+  $('ganti').disabled=false;
+};
 $('start').onclick=async()=>{
   try{
     $('start').disabled=true;
-    $('v').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    $('v').srcObject=await ambilKamera();
     await $('v').play();
     $('st').textContent='Memuat model AI...';
     net=await mobilenet.load({version:2,alpha:0.5});
@@ -262,4 +315,57 @@ pilihan();tampil();
 $('balik').onclick=e=>{if(history.length>1&&document.referrer.startsWith(location.origin)){e.preventDefault();history.back();}};
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 if(localStorage.camAuto)$('start').click();
+</script><script>
+// ---- siaran live ----
+let peer=null,salah=0;const penonton=new Set();
+function status(){$('ssiar').textContent=peer?'🔴 Siaran aktif, penonton: '+penonton.size:'Siaran mati';}
+function stopSiar(){
+  if(peer)peer.destroy();peer=null;penonton.clear();
+  $('siar').textContent='Mulai siaran';$('info_siar').hidden=true;status();
+}
+function gantiSiaran(){
+  const t=$('v').srcObject.getVideoTracks()[0];
+  penonton.forEach(c=>c.peerConnection.getSenders().forEach(x=>x.replaceTrack(t)));
+}
+$('siar').onclick=()=>{
+  if(peer)return stopSiar();
+  if(!$('v').srcObject)return alert('Nyalakan kamera dulu.');
+  if(typeof Peer==='undefined')return alert('Layanan live gagal dimuat. Cek internet.');
+  const acak=crypto.getRandomValues(new Uint32Array(4));
+  const id='aios-'+[...acak.slice(0,3)].map(x=>x.toString(36)).join('');
+  const pin=String(100000+acak[3]%900000);
+  salah=0;peer=new Peer(id);
+  $('siar').textContent='Hentikan siaran';$('ssiar').textContent='Menyambung...';
+  peer.on('open',()=>{
+    $('pin').textContent=pin;$('link').textContent=new URL('lihat.html#'+id,location.href).href;
+    $('info_siar').hidden=false;status();
+    if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
+  });
+  peer.on('connection',conn=>{
+    conn.on('data',d=>{
+      if(d!==pin){
+        conn.send('salah');
+        if(++salah>=5){stopSiar();alert('PIN salah 5 kali. Siaran dihentikan.');}
+        return;
+      }
+      const c=peer.call(conn.peer,$('v').srcObject);
+      penonton.add(c);status();
+      const keluar=()=>{penonton.delete(c);status();};
+      c.on('close',keluar);conn.on('close',()=>{c.close();keluar();});
+    });
+  });
+  peer.on('error',e=>{stopSiar();$('ssiar').textContent='Gagal: '+e.type;});
+};
+$('bagi').onclick=async()=>{
+  const url=$('link').textContent;
+  try{if(navigator.share)await navigator.share({url});else{await navigator.clipboard.writeText(url);alert('Link disalin');}}catch{}
+};
+// ---- pengaturan dari kode ----
+if(localStorage.camKode){
+  const o=JSON.parse(localStorage.camKode);localStorage.removeItem('camKode');
+  $('mode').value=o.mode;$('mode').onchange();
+  aturan=o.aturan;tampil();
+  if(o.siaran)document.querySelector('[data-h=live]').click();
+  if(!$('start').disabled)$('start').click();
+}
 </script></body></html>

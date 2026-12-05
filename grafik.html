@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grafik Sensor - ArduinoIOS</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap">
+<style>body{margin:0;padding:14px;background:#10171c;color:#fff;font-family:sans-serif}canvas{width:100%;background:#05090b;border-radius:12px}button{font-size:16px;padding:10px;border:0;border-radius:10px;background:#00878f;color:#fff}a{color:#3fd0d6}code{word-break:break-all}</style></head><body>
+<a href="./index.html">◀ Kembali</a>
+<h2>📈 Grafik Sensor</h2>
+<p id="st">Menyambung...</p><h1 id="nilai">-</h1>
+<canvas id="c" width="700" height="400"></canvas>
+<p><button id="salin">📋 Salin sketch ESP8266</button></p>
+<p><small>Contoh sketch membaca pin A0 tiap 2 detik. Broker publik: jangan kirim data rahasia.</small></p>
+<p>Topik: <code id="tp"></code></p>
+<p style="text-align:center;font:600 11px Orbitron,sans-serif;color:#2fd5c8">Pengembang : FathirrX2Bot • Tim : ArduinoIOS</p>
+<script>
+const $=id=>document.getElementById(id);
+let topik=localStorage.grafikTopik;
+if(!topik){topik='aios/g'+Math.random().toString(36).slice(2,12);localStorage.grafikTopik=topik;}
+$('tp').textContent=topik;
+const data=[];
+function gambar(){
+  const c=$('c'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  if(!data.length)return;
+  const min=Math.min(...data),max=Math.max(...data),r=max-min||1;
+  x.strokeStyle='#3fd0d6';x.lineWidth=4;x.beginPath();
+  data.forEach((v,i)=>x.lineTo(i*c.width/59,c.height-30-(v-min)/r*(c.height-60)));
+  x.stroke();x.fillStyle='#fff';x.font='22px sans-serif';
+  x.fillText('maks '+max,8,22);x.fillText('min '+min,8,c.height-8);
+}
+function terima(t){
+  const v=Number(t);if(!t||!Number.isFinite(v))return;
+  data.push(v);if(data.length>60)data.shift();
+  $('nilai').textContent=v;gambar();
+}
+const SKETCH=`#include <ESP8266WiFi.h>
+#include <PubSubClient.h>
+
+WiFiClient net;
+PubSubClient mqtt(net);
+unsigned long coba = 0, kirim = 0;
+
+void setup() {
+  mqtt.setServer("broker.emqx.io", 1883);
+}
+
+void loop() {
+  if (!mqtt.connected() && millis() - coba > 5000) {
+    coba = millis();
+    String id = "espg" + String(ESP.getChipId());
+    mqtt.connect(id.c_str());
+  }
+  mqtt.loop();
+  if (mqtt.connected() && millis() - kirim > 2000) {
+    kirim = millis();
+    mqtt.publish("TOPIK", String(analogRead(A0)).c_str());
+  }
+}
+`;
+$('salin').onclick=async()=>{const k=SKETCH.replace('"TOPIK"','"'+topik+'"');try{await navigator.clipboard.writeText(k);alert('Sketch tersalin. Tempel di tab Kode, lalu Upload.');}catch{prompt('Salin sketch:',k);}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const mq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+mq.on('connect',()=>{mq.subscribe(topik);$('st').textContent='✅ Menunggu data dari ESP';});
+mq.on('message',(t,m)=>terima(m.toString()));
+mq.on('error',()=>$('st').textContent='Gagal tersambung');
+</script></body></html>

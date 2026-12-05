@@ -5,6 +5,7 @@
 <meta name="apple-mobile-web-app-title" content="ArduinoIOS">
 <meta name="theme-color" content="#00878f">
 <title>ArduinoIOS</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
 <link rel="apple-touch-icon" href="ikon.png">
 <link rel="icon" href="ikon.png">
 <style>
@@ -67,10 +68,11 @@ body.light .full{background:linear-gradient(165deg,#d9f6f4,#fff 70%)}body.light 
 .qp{display:flex;gap:8px;margin-top:6px}.qp label{flex:1;font-size:12px}.qp label:first-child{flex:.5}
 #sug:empty{display:none}#hlw{position:relative;flex:1;min-width:0;background:#0d1014}#code{position:absolute!important;inset:0;width:100%;height:100%;background:transparent!important;color:transparent!important;caret-color:#d7f3f0;z-index:1}#hl{position:absolute;inset:0;margin:0;padding:8px;overflow:hidden;font:inherit;white-space:pre;pointer-events:none;color:#d7f3f0}#hl i{font-style:normal}#hl .c{color:#6b7f8a}#hl .s{color:#a5d6a7}#hl .p{color:#ce93d8}#hl .n{color:#ffcc80}#hl .k{color:#ff8a65}#hl .t{color:#4dd0e1}#hl .f{color:#82b1ff}body.light #hlw{background:#fff}body.light #hl{color:#0b2a33}body.light #code{caret-color:#0b2a33}
 #splash{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(160deg,#052e36,#0c1015);color:#2fd5c8;font-size:26px;transition:opacity .5s}#splash.on{display:flex}#sic{font-size:84px}
-</style></head><body>
-<div id="splash"><div id="sic"><img src="ikon.png" alt="" style="width:96px;height:96px;border-radius:22px"></div><b>ArduinoIOS</b><small>by FathirrX2Bot</small></div>
-<div class="wm l">FathirrX2Bot</div><div class="wm r">FathirrX2Bot</div>
-<header><b>ArduinoIOS<br><small style="color:#fff;font-size:11px">by FathirrX2Bot</small></b><a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛</a><a class="btn" href="kamera.html">📷</a><button id="build" class="go">▶ Upload</button></header>
+</style><style>header b,.credit,#splash b,#splash small,section h3{font-family:Orbitron,sans-serif;letter-spacing:1px}.credit{font-size:10px}#splash small{text-align:center;line-height:2}details.step summary{font-weight:700;cursor:pointer;padding:6px 0}details.step li{margin:6px 0}</style>
+</head><body>
+<div id="splash"><div id="sic"><img src="ikon.png" alt="" style="width:96px;height:96px;border-radius:22px"></div><b>ArduinoIOS</b><small>Pengembang : FathirrX2Bot<br>Tim : ArduinoIOS</small></div>
+
+<header><b>ArduinoIOS</b><a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛</a><a class="btn" href="kamera.html">📷</a><button id="build" class="go">▶ Upload</button></header>
 <main>
 <section id="tab-code" class="on">
 <div class="bar" id="keys"></div><div class="bar" id="sug"></div>
@@ -89,36 +91,80 @@ void loop() {
 <div class="bar"><button id="scan" class="go">🩺 Cek kode</button><select id="ex" style="width:auto;margin:0"><option value="">📂 Contoh</option></select><button id="find">🔍 Cari</button><button id="small">A−</button><button id="big">A+</button><button id="share">📤 Bagikan</button><label><input id="imp" type="file" accept=".ino,.txt,.cpp" hidden><span style="display:block;padding:7px 12px;background:#2a333d;border-radius:12px;white-space:nowrap">📥 Impor</span></label><button id="load">☁️ Muat</button></div>
 <div id="dock"><div class="bar"><button id="dout" class="sel">🖥 Output</button><button id="ddiag">🩺 Diagnostik <b id="dcount"></b></button><button id="dmin">▾</button></div><pre id="mini">Belum ada compile.</pre><div id="diag" hidden></div></div>
 </section>
-<section id="tab-help"><button id="replay" class="go">🎬 Putar tutorial sinematik</button>
-<h3>Setup dari awal</h3>
-<div class="step"><h4>1. Siapkan GitHub</h4><ol>
-<li>Daftar atau masuk di <a href="https://github.com" target="_blank">github.com</a>.</li>
-<li><a href="https://github.com/new" target="_blank">Buat repo baru</a>: pilih <b>Public</b>, centang <b>README</b>.</li>
-<li>Tekan <b>Add file → Upload files</b>, pilih <b>index.html</b>, lalu <b>Commit changes</b>.</li>
-<li>Buka <b>More → Settings → Pages</b>. Di Branch pilih <b>main</b>, lalu <b>Save</b>.</li>
-<li>Tunggu 2 menit, buka <code>https://namaakun.github.io/namarepo/</code></li></ol></div>
-<div class="step"><h4>2. Buat token</h4><ol>
-<li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank">Buka halaman token</a>.</li>
-<li>Pilih <b>Only select repositories</b>, lalu pilih repo kamu.</li>
-<li><b>Add permissions</b>: Actions, Contents, Workflows. Semua <b>Read and write</b>. Metadata biarkan.</li>
-<li><b>Generate token</b>, lalu salin. Jangan bagikan ke siapa pun.</li></ol></div>
-<div class="step"><h4>3. Hubungkan</h4><ol>
-<li>Isi <code>namaakun/namarepo</code> dan token.</li><li>Tekan <b>Tes koneksi</b> sampai ✅.</li></ol>
-<button class="go" data-go="set">Buka Setelan</button></div>
-<div class="step"><h4>4. Compile pertama</h4><ol>
-<li>Di tab Kode, tekan <b>Contoh Blink</b>.</li><li>Tekan <b>▶ Upload</b> dan tunggu sampai ✅ BERHASIL.</li></ol>
-<button class="go" data-go="code">Buka Kode</button></div>
-<div class="step"><h4>5. Isi ESP8266 (sekali saja)</h4><ol>
-<li>Tab OTA: download <b>firmware.ino.bin</b>.</li>
-<li>Upload lewat halaman OTA lama kamu. Kalau tidak punya, flash dari laptop dengan <a href="https://espressif.github.io/esptool-js/" target="_blank">web flasher</a> di alamat 0x0.</li></ol>
-<button class="go" data-go="ota">Buka OTA</button></div>
-<div class="step"><h4>6. Sambungkan WiFi</h4><ol>
-<li>Tab WiFi: isi nama dan sandi, tekan <b>Simpan di HP</b>.</li>
-<li>Sambung iPhone ke WiFi <b>ESP-Setup</b> (sandi 12345678).</li>
-<li>Pilih <b>ESP mode setup</b>, tekan <b>Kirim</b>, <b>Simpan WiFi</b>, lalu <b>Restart ESP</b>.</li></ol>
-<button class="go" data-go="wifi">Buka WiFi</button></div>
-<div class="step"><h4>Selesai 🎉</h4><p>Sehari-hari cukup tulis kode lalu tekan ▶ Upload.</p></div>
+<section id="tab-help">
+<h3>📘 Panduan pemasangan pertama</h3>
+<p>Ikuti urut dari 0 sampai 9. Ketuk judul untuk membuka. Cukup dilakukan sekali.</p>
+<details class="step" open><summary>0. Siapkan barang</summary><ul>
+<li>Board <b>ESP8266</b> (NodeMCU, Wemos D1 mini) atau <b>ESP32</b>. Arduino Uno/Nano tidak bisa.</li>
+<li>Kabel USB <b>data</b>. Sebagian kabel hanya bisa mengecas.</li>
+<li>WiFi <b>2,4 GHz</b> dan sandinya (ESP8266 tidak bisa 5 GHz).</li>
+<li>Email untuk akun GitHub, HP, dan <b>laptop/PC sekali saja</b> untuk pengisian pertama.</li></ul></details>
+<details class="step"><summary>1. Buat akun GitHub</summary><ol>
+<li>Buka <a href="https://github.com/signup" target="_blank">github.com/signup</a>.</li>
+<li>Isi email, sandi, dan nama pengguna. Verifikasi lewat email.</li>
+<li>Catat nama penggunamu.</li></ol></details>
+<details class="step"><summary>2. Buat repo (tempat kodemu)</summary><ol>
+<li>Buka <a href="https://github.com/new" target="_blank">github.com/new</a>.</li>
+<li>Nama bebas, misalnya <code>esp-saya</code>.</li>
+<li>Pilih <b>Public</b> (wajib, agar ESP bisa mengunduh update) dan centang <b>README</b>.</li>
+<li>Tekan <b>Create repository</b>.</li></ol>
+<p><small>Karena Public, kodemu bisa dilihat orang. Jangan tulis sandi atau token di dalam kode.</small></p></details>
+<details class="step"><summary>3. Buat token (kunci akses)</summary><ol>
+<li>Buka <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">halaman token</a>.</li>
+<li>Isi nama token dan masa berlaku.</li>
+<li>Pilih <b>Only select repositories</b>, lalu repo tadi.</li>
+<li>Di <b>Add permissions</b> tambahkan <b>Actions</b>, <b>Contents</b>, <b>Workflows</b>. Semuanya <b>Read and write</b>.</li>
+<li>Tekan <b>Generate token</b>, langsung <b>salin</b>. Token hanya tampil sekali.</li></ol>
+<p><small>Token sama seperti kata sandi. Jangan kirim ke siapa pun.</small></p></details>
+<details class="step"><summary>4. Hubungkan aplikasi</summary><ol>
+<li>Buka tab <b>Setelan</b>.</li>
+<li>Isi repo dengan format <code>namapengguna/namarepo</code>.</li>
+<li>Tempel token dan pilih <b>Board</b> yang sesuai.</li>
+<li>Tekan <b>Tes koneksi</b> sampai muncul ✅.</li></ol><button data-go="set">Buka Setelan</button></details>
+<details class="step"><summary>5. Kode pertama</summary><ol>
+<li>Buka tab <b>Kode</b>, pilih <b>📂 Contoh → Blink</b>.</li>
+<li>Tekan <b>▶ Upload</b>. Pertama kali bisa beberapa menit. Jangan kunci layar.</li>
+<li>Tunggu <b>✅ BERHASIL</b>. Kalau gagal, baca penjelasan di tab Output.</li></ol><button data-go="code">Buka Kode</button></details>
+<details class="step"><summary>6. Isi ESP pertama kali (pakai laptop)</summary>
+<p>ESP baru belum bisa menerima update lewat WiFi, jadi diisi lewat kabel sekali.</p><ol>
+<li>Di laptop, buka repo kamu di GitHub → <b>Releases</b> → <b>firmware</b>.</li>
+<li>Unduh: ESP8266 pilih <code>firmware.ino.bin</code>. ESP32 pilih <code>firmware.ino.merged.bin</code>.</li>
+<li>Colok ESP ke laptop.</li>
+<li>Buka <a href="https://espressif.github.io/esptool-js/" target="_blank">web flasher</a> di <b>Chrome</b> atau <b>Edge</b>.</li>
+<li>Tekan <b>Connect</b>, pilih port ESP.</li>
+<li>Isi <b>Flash Address</b> <code>0x0</code>, pilih file tadi, tekan <b>Program</b>.</li>
+<li>Tunggu selesai, lalu cabut-pasang ESP.</li></ol>
+<p><b>Port tidak muncul?</b> Ganti kabel, atau pasang driver CH340 / CP2102 sesuai chip USB di board.<br><b>Gagal connect?</b> Tahan tombol FLASH/BOOT saat menekan Connect.</p>
+<p><small>iPhone tidak bisa mengisi ESP lewat kabel. Kalau ESP sudah punya halaman OTA lama, file .bin bisa diunggah lewat halaman itu tanpa laptop.</small></p></details>
+<details class="step"><summary>7. Sambungkan ESP ke WiFi</summary><ol>
+<li>Di tab <b>WiFi</b>, isi nama dan sandi WiFi, tekan <b>Simpan di HP</b>.</li>
+<li>Nyalakan ESP. Buka Pengaturan WiFi HP, sambung ke <b>ESP-Setup</b>, sandi <b>12345678</b>.</li>
+<li>Kembali ke aplikasi, pilih <b>ESP mode setup</b>, tekan <b>Kirim</b>.</li>
+<li>Ikuti layar: <b>Simpan WiFi</b>, lalu <b>Restart ESP</b>.</li>
+<li>Sambungkan HP kembali ke WiFi rumah.</li></ol>
+<p><b>ESP-Setup tidak muncul?</b> Nyalakan ulang, lalu segera tekan dan tahan tombol FLASH sekitar 3 detik (jangan ditahan sebelum menyala).</p><button data-go="wifi">Buka WiFi</button></details>
+<details class="step"><summary>8. Pastikan tersambung</summary><ol>
+<li>HP dan ESP harus di WiFi yang sama.</li>
+<li>Buka tab <b>Serial</b> → <b>Panel kontrol</b>.</li>
+<li>Tidak terbuka? Cari IP ESP di daftar perangkat router, isi di tab <b>OTA</b>.</li>
+<li>Di halaman ESP, sebaiknya pasang <b>sandi halaman ESP</b>.</li></ol></details>
+<details class="step"><summary>9. Pemakaian sehari-hari</summary><ol>
+<li>Tulis atau ubah kode.</li><li>Tekan <b>▶ Upload</b>.</li>
+<li>ESP mengambil update dalam sekitar 5 menit. Mau langsung? Tekan <b>RST</b>.</li></ol></details>
+<details class="step"><summary>🆘 Kalau bermasalah</summary><ul>
+<li><b>401</b>: token salah atau kedaluwarsa.</li>
+<li><b>403</b>: izin token kurang (ulangi langkah 3).</li>
+<li><b>404</b>: nama repo salah, atau repo tidak dipilih di token.</li>
+<li><b>ESP tidak update</b>: repo harus Public, ESP harus dapat internet.</li>
+<li><b>Mode penyelamat</b>: ESP sering restart, kodemu dijeda. Perbaiki lalu Upload lagi.</li></ul></details>
+<p><button id="replay" class="go">🎬 Putar tutorial sinematik</button> <button data-go="more">✅ Cek kesiapan</button></p>
 </section>
+<section id="tab-more"><h3>✅ Cek kesiapan</h3><button id="cekapp" class="go">Periksa sekarang</button> <button id="bukaesp">Buka halaman ESP</button><p id="hasilcek" style="white-space:pre-line"></p>
+<h3>🧰 Galeri proyek</h3><div id="galeri"></div>
+<h3>🎥 Kamera dari kode</h3><button id="kodecam" class="go">Pakai contoh kode kamera</button>
+<h3>🔗 Bagikan proyek</h3><button id="blink">Bagikan kode lewat link</button>
+<h3>📈 Grafik sensor</h3><a class="btn" href="grafik.html">Buka grafik</a>
+<h3>📷 Kamera AI</h3><a class="btn" href="kamera.html">Buka kamera</a></section>
 <section id="tab-mon"><h3>🖥 Serial Monitor (WiFi)</h3>
 <label><input type="checkbox" id="usemon" checked style="width:auto"> Aktifkan monitor WiFi</label>
 <p>Baud rate (untuk kabel USB)</p><select id="baud"></select><button id="setbaud">Terapkan ke kode</button>
@@ -141,7 +187,7 @@ void loop() {
 <small>Daftar ini berisi library populer. Library lain: ketik nama persisnya lalu tekan Pasang. Library diunduh saat compile.</small>
 </section>
 <section id="tab-doc"><h3>🩺 Dokter Kode</h3><button id="scan2" class="go">Periksa ulang</button><div id="doc"></div><small>Memeriksa kesalahan umum: titik koma, kurung, ejaan, library. Kesalahan lain terlihat setelah compile.</small></section>
-<section id="tab-out"><button id="copy">📋 Salin log</button><div id="errs"></div><div id="con">Belum ada compile.</div></section>
+<section id="tab-out"><button id="copy">📋 Salin log</button><p id="penjelas" style="white-space:pre-line"></p><div id="errs"></div><div id="con">Belum ada compile.</div></section>
 <section id="tab-wifi">
 <h3>Tambah WiFi</h3>
 <input id="ws" placeholder="Nama WiFi" autocapitalize="off" autocorrect="off">
@@ -182,7 +228,7 @@ void loop() {
 <small>Aplikasi email akan terbuka. Tekan Kirim di sana. Tujuan: fathirpono9@gmail.com</small>
 <h3>Dukung pengembang</h3>
 <a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛 Dukung di Saweria</a>
-<p><small>ArduinoIOS dikembangkan oleh FathirrX2Bot</small></p>
+<p><small>Pengembang : FathirrX2Bot • Tim : ArduinoIOS</small></p>
 </section>
 <section id="tab-set"><h3>🌐 Bahasa / Language</h3><select id="lang"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select><h3>Board</h3><select id="board"><option value="nodemcuv2">NodeMCU 1.0 (ESP-12E)</option><option value="d1_mini">LOLIN / Wemos D1 mini</option><option value="nodemcu">NodeMCU 0.9</option><option value="d1">Wemos D1 R2</option><option value="generic">ESP8266 generik</option><option value="esp32">ESP32 Dev Module</option><option value="esp32s3">ESP32-S3</option><option value="esp32c3">ESP32-C3</option></select><small>ESP32: flash pertama pakai firmware.ino.merged.bin di alamat 0x0 (web flasher), setelah itu OTA seperti biasa. Arduino Uno/Nano tidak bisa karena tidak punya WiFi.</small><h3>Tampilan</h3><button id="theme"></button><h3>GitHub</h3>
 <input id="repo" placeholder="username/nama-repo" autocapitalize="off" autocorrect="off">
@@ -190,8 +236,8 @@ void loop() {
 <button id="test">Tes koneksi</button> <p id="st"></p>
 </section>
 </main>
-<div class="credit">© Pengembang: FathirrX2Bot · v6 (cepat+EN)</div>
-<nav><button data-t="help">❓<br>Panduan</button><button data-t="bot">🤖<br>Bot</button><button data-t="code" class="on">📝<br>Kode</button><button data-t="doc">🩺<br>Dokter</button><button data-t="rk">🧩<br>Rangkaian</button><button data-t="lib">📚<br>Library</button><button data-t="out">🖥<br>Output</button><button data-t="mon">📟<br>Serial</button><button data-t="wifi">📶<br>WiFi</button><button data-t="ota">📡<br>OTA</button><button data-t="proj">💾<br>Proyek</button><button data-t="fb">💬<br>Feedback</button><button data-t="set">⚙️<br>Setelan</button></nav>
+<div class="credit">Pengembang : FathirrX2Bot &nbsp;•&nbsp; Tim : ArduinoIOS</div>
+<nav><button data-t="help">❓<br>Panduan</button><button data-t="more">✨<br>Fitur</button><button data-t="bot">🤖<br>Bot</button><button data-t="code" class="on">📝<br>Kode</button><button data-t="doc">🩺<br>Dokter</button><button data-t="rk">🧩<br>Rangkaian</button><button data-t="lib">📚<br>Library</button><button data-t="out">🖥<br>Output</button><button data-t="mon">📟<br>Serial</button><button data-t="wifi">📶<br>WiFi</button><button data-t="ota">📡<br>OTA</button><button data-t="proj">💾<br>Proyek</button><button data-t="fb">💬<br>Feedback</button><button data-t="set">⚙️<br>Setelan</button></nav>
 <div id="intro" class="full"><div class="dots" id="idots"></div><h2 id="itit"></h2><div class="phone" id="iphone"></div><ol id="ilist"></ol><div style="flex:1"></div>
 <div style="display:flex;gap:8px"><button id="iprev">◀</button><button id="inext" class="go" style="flex:1">Lanjut ▶</button><button id="iskip">Lewati</button></div></div>
 <div id="send" class="full"><div class="radar">📶</div><h2 id="stit"></h2><div class="card" style="text-align:left"><ol><li>Buka <b>Pengaturan → WiFi</b> iPhone.</li><li id="shint"></li><li>Kembali ke sini, lalu tekan tombol oranye.</li><li>Di layar ESP, tekan <b>KIRIM SEKARANG</b>.</li></ol></div><div style="flex:1"></div><button id="sgo" class="go">🚀 Buka layar kirim ESP</button><button id="sclose" style="margin-top:8px">Batal</button></div>
@@ -654,7 +700,6 @@ const toIno=s=>s.replace(/\bvoid(\s+)(setup|loop)(\s*)\(/g,(m,a,n,b)=>'void'+a+(
 const MON='#include "monitor.h"\n';let usedMon=true;
 const fromIno=s=>s.replace(/^#include "monitor\.h"\n/,'').replace(/\bvoid(\s+)user(Setup|Loop)\b/g,(m,a,n)=>'void'+a+n.toLowerCase());
 for(const k of ['repo','token','code','libs','ip']){const v=store.get(k);if(v!==null)$(k).value=v;$(k).addEventListener('input',()=>store.set(k,$(k).value))}
-if(!$('repo').value)$('repo').value='fathirpono9-commits/ESP8266-OTA-IN-ONE';
 $('code').value=fromIno($('code').value);
 const repo=()=>$('repo').value.trim();
 function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='ota')$('bin').href=`https://github.com/${repo()}/releases/download/firmware/firmware.ino.bin`}
@@ -991,4 +1036,132 @@ function setLang(l){lang=l;store.set('lang',l);document.documentElement.lang=l;$
 $('lang').onchange=()=>setLang($('lang').value);
 {const _a=window.alert,_c=window.confirm,_p=window.prompt;window.alert=m=>_a(T(String(m)));window.confirm=m=>_c(T(String(m)));window.prompt=(m,d)=>_p(T(String(m)),d)}
 setLang(lang);
-</script></body></html>
+</script><script>
+// ---- fitur tambahan ----
+$('cekapp').onclick=async()=>{
+  const box=$('hasilcek');box.textContent='Memeriksa...';const r=[];
+  const t=(ok,s)=>r.push((ok?'✅ ':'❌ ')+s);
+  t(!!repo(),'Nama repo terisi');t(!!$('token').value.trim(),'Token terisi');
+  try{
+    const i=await api('');t(true,'Token bisa membuka repo');t(!i.private,'Repo Public');
+    try{const rel=await api('releases/tags/firmware');t(rel.assets.some(a=>a.name==='firmware.ino.bin'),'Firmware sudah dibuat')}catch{t(false,'Firmware belum ada: tekan ▶ Upload sekali')}
+    try{const w=(await api('actions/workflows/build.yml/runs?per_page=1')).workflow_runs[0];t(w?.conclusion==='success','Compile terakhir berhasil')}catch{t(false,'Belum pernah compile')}
+  }catch(e){t(false,e.message)}
+  box.textContent=r.join('\n')+'\n\nESP tidak bisa dicek otomatis dari halaman ini. Tekan "Buka halaman ESP".';
+};
+$('bukaesp').onclick=()=>$('openpanel').click();
+const GALERI=[
+['Tombol dan LED','Tombol: D1 ke GND. LED bawaan.','',`void setup() {\n  pinMode(D1, INPUT_PULLUP);\n  pinMode(2, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(2, digitalRead(D1));\n}\n`],
+['Alarm gerak','PIR OUT ke D5, buzzer aktif ke D6. VCC dan GND sesuai modul.','',`void setup() {\n  pinMode(D5, INPUT);\n  pinMode(D6, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(D6, digitalRead(D5));\n  delay(100);\n}\n`],
+['Lampu otomatis','Modul sensor cahaya DO ke D5, relay IN ke D1. Jangan sambung listrik 220V tanpa ahli.','',`void setup() {\n  pinMode(D5, INPUT);\n  pinMode(D1, OUTPUT);\n}\n\nvoid loop() {\n  // Banyak modul memberi HIGH saat gelap. Balik kalau terbalik.\n  digitalWrite(D1, digitalRead(D5));\n  delay(500);\n}\n`],
+['Suhu DHT11','DHT11 DATA ke D2, VCC ke 3V3, GND ke GND.','DHT sensor library\nAdafruit Unified Sensor',`#include <DHT.h>\n\nDHT dht(D2, DHT11);\n\nvoid setup() {\n  Serial.begin(115200);\n  dht.begin();\n}\n\nvoid loop() {\n  Serial.println(dht.readTemperature());\n  delay(2000);\n}\n`]];
+$('galeri').replaceChildren(...GALERI.map(([n,kabel,lib,kode])=>{const d=row(n,'Pakai',()=>{if(!confirm('Ganti kode dengan "'+n+'"?'))return;setCode(kode);setLibs([...new Set([...mine(),...lib.split('\n').filter(Boolean)])]);alert('Kabel: '+kabel);tab('code')});return d}));
+$('blink').onclick=async()=>{
+  const c=$('code').value;
+  if(/\d{6,}:[\w-]{30,}|github_pat_|ghp_|(pass(word)?|sandi|token)\w*\s*(=|\s)\s*"[^"]+"/i.test(c)&&!confirm('Kode ini sepertinya berisi token atau sandi. Tetap bagikan?'))return;
+  const url=location.origin+location.pathname+'#p='+encodeURIComponent(enc(JSON.stringify({c,l:$('libs').value})));
+  try{if(navigator.share)await navigator.share({title:'Proyek ArduinoIOS',url});else{await navigator.clipboard.writeText(url);alert('Link disalin')}}catch{}
+};
+function bukaLink(){
+  if(!location.hash.startsWith('#p='))return;
+  try{const d=JSON.parse(dec(decodeURIComponent(location.hash.slice(3))));
+    if(typeof d.c==='string'&&confirm('Buka proyek dari link? Kodemu sekarang akan diganti. Baca dulu kodenya sebelum Upload.')){setCode(d.c);setLibs(String(d.l||'').split('\n').filter(Boolean));tab('code')}
+  }catch{alert('Link proyek rusak')}
+  history.replaceState(null,'',location.pathname);
+}
+bukaLink();addEventListener('hashchange',bukaLink);
+const SKETCHCAM=`// === PENGATURAN KAMERA (dibaca aplikasi) ===
+// @kamera
+// @jika gerak maka D5 nyala
+// @jika diam maka D5 mati
+// Kondisi: gerak, diam, wajah, tanpawajah, warna:merah, qr:BUKA, benda:2
+// Tambahkan baris "// @siaran" untuk membuka tab Live
+
+#include <ESP8266WiFi.h>
+#include <PubSubClient.h>
+
+WiFiClient net;
+PubSubClient mqtt(net);
+unsigned long coba = 0;
+const char* NAMA[] = {"LED", "D1", "D2", "D5", "D6", "D7"};
+const int PIN[] = {2, D1, D2, D5, D6, D7};
+
+void terima(char* topic, byte* data, unsigned int len) {
+  String p;
+  for (unsigned int i = 0; i < len; i++) p += (char)data[i];
+  int koma = p.indexOf(',');
+  if (koma < 0) return;
+  String nama = p.substring(0, koma);
+  bool nyala = p.substring(koma + 1) == "1";
+  for (int i = 0; i < 6; i++) {
+    if (nama != NAMA[i]) continue;
+    pinMode(PIN[i], OUTPUT);
+    digitalWrite(PIN[i], (i == 0 ? !nyala : nyala) ? HIGH : LOW);
+  }
+}
+
+void setup() {
+  mqtt.setServer("broker.emqx.io", 1883);
+  mqtt.setCallback(terima);
+}
+
+void loop() {
+  if (!mqtt.connected() && millis() - coba > 5000) {
+    coba = millis();
+    String id = "esp" + String(ESP.getChipId());
+    if (mqtt.connect(id.c_str())) mqtt.subscribe("TOPIK");
+  }
+  mqtt.loop();
+}
+`;
+$('kodecam').onclick=()=>{
+  if(!confirm('Ganti kode dengan contoh kamera?'))return;
+  let t=store.get('camTopik');
+  if(!t){t='aios/'+Math.random().toString(36).slice(2,12);store.set('camTopik',t)}
+  setCode(SKETCHCAM.replace('"TOPIK"','"'+t+'"'));setLibs([...new Set([...mine(),'PubSubClient'])]);tab('code');
+};
+function bacaKamera(src){
+  if(!/^\s*\/\/\s*@kamera\b/m.test(src))return null;
+  const aturan=[],salah=[];let mode='';
+  for(const m of src.matchAll(/^\s*\/\/\s*@jika\s+(.+?)\s+maka\s+(LED|D[12567])\s+(nyala|mati)\s*$/gim)){
+    const [nama,...sisa]=m[1].split(':'),n=nama.toLowerCase(),v=sisa.join(':').trim();
+    let kk,md;
+    if(n==='gerak'||n==='diam'){md='gerak';kk=n==='gerak'?'G1':'G0'}
+    else if(n==='wajah'||n==='tanpawajah'){md='wajah';kk=n==='wajah'?'F1':'F0'}
+    else if(n==='warna'&&v){md='warna';kk='W:'+v.toLowerCase()}
+    else if(n==='qr'&&v){md='qr';kk='Q:'+v}
+    else if(n==='benda'&&/^[123]$/.test(v)){md='ai';kk=v}
+    else{salah.push(m[1]);continue}
+    if(mode&&mode!==md){salah.push(m[1]+' (beda mode)');continue}
+    mode=md;aturan.push({k:kk,pin:m[2].toUpperCase(),s:m[3].toLowerCase()==='nyala'?'1':'0'});
+  }
+  return {mode:mode||'gerak',aturan,salah,siaran:/^\s*\/\/\s*@siaran\b/m.test(src)};
+}
+new MutationObserver(()=>{
+  if(!$('con').textContent.startsWith('✅ BERHASIL'))return;
+  const o=bacaKamera($('code').value);if(!o)return;
+  if(o.salah.length)alert('Baris @jika ini dilewati: '+o.salah.join(', '));
+  store.set('camKode',JSON.stringify(o));
+  setTimeout(()=>{alert('Compile berhasil. Membuka kamera. Tekan RST di ESP agar langsung update.');location.href='kamera.html'},500);
+}).observe($('con'),{childList:true,characterData:true,subtree:true});
+const JELAS=[
+[/No such file or directory/,'Library belum terpasang atau nama #include salah. Pasang di tab Library.'],
+[/was not declared in this scope/,'Ada nama yang belum dibuat atau salah eja (huruf besar-kecil berpengaruh).'],
+[/expected ';'/,'Kurang titik koma ; biasanya di baris sebelumnya.'],
+[/expected '\}'|expected declaration before '\}'/,'Jumlah kurung kurawal { } tidak pas.'],
+[/expected '\)'/,'Kurang tanda kurung tutup ).'],
+[/does not name a type/,'Perintah berada di luar fungsi, atau library untuk tipe itu belum di-include.'],
+[/redefinition of/,'Nama yang sama dibuat dua kali.'],
+[/invalid conversion|cannot convert/,'Jenis data tidak cocok, misalnya teks dimasukkan ke angka.'],
+[/too few arguments|too many arguments|no matching function/,'Isi di dalam kurung fungsi salah jumlah atau jenisnya.'],
+[/region .* overflowed|will not fit/,'Program terlalu besar untuk board ini.']];
+function jelaskan(){
+  const log=$('con').textContent;if(!log.startsWith('❌'))return;
+  const s=JELAS.filter(([r])=>r.test(log)).map(x=>'💡 '+x[1]);
+  if(!s.length)return;
+  setTimeout(()=>{$('penjelas').textContent=s.join('\n')},0);
+}
+new MutationObserver(()=>{$('penjelas').textContent='';jelaskan()}).observe($('con'),{childList:true,characterData:true,subtree:true});
+if(!store.get('guide')){tab('help');store.set('guide','1')}
+</script>
+</body></html>
