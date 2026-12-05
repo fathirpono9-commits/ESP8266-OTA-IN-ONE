@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Belajar Koding - ArduinoIOS</title><style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:640px;padding:14px 14px 100px;background:#0a0d10;color:#eef3f5;font:15px/1.5 -apple-system,sans-serif}
+a{color:#3fd0d6;text-decoration:none}button,input,textarea{font:inherit;font-size:16px;border:0;border-radius:12px;background:#1a2127;color:#eef3f5;padding:10px 12px}
+textarea{width:100%;font:16px/1.5 ui-monospace,Menlo,monospace;border:1px solid #26313a;white-space:pre;min-height:200px}
+#kal{white-space:pre-wrap}.go{background:#3fd0d6;color:#041113;font-weight:700;width:100%;margin:6px 0}.card{background:#12171c;border:1px solid #1f272e;border-radius:18px;padding:14px;margin:10px 0}
+.bar{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.bar button{white-space:nowrap}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#12171c;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}nav button{flex:1;background:none;font-size:12px;padding:6px 2px}nav button.on{background:#1d3a40;color:#3fd0d6}
+.blk{display:flex;gap:5px;align-items:center;border-radius:12px;padding:7px 9px;margin:5px 0;color:#fff;font-size:13px}.blk span{flex:1}.blk input{width:70px;padding:5px}.blk button{padding:5px 8px;background:#0004}
+#palet{display:flex;flex-wrap:wrap;gap:6px}#palet button{color:#fff;font-size:13px}
+.prog{height:8px;background:#26313a;border-radius:8px}#bar{height:8px;background:#8dff9a;border-radius:8px;transition:width .4s}
+pre{overflow-x:auto;background:#05080a;padding:10px;border-radius:12px;font-size:12px}[hidden]{display:none!important}footer{text-align:center;font-size:11px;color:#2fd5c8;padding:14px}
+</style></head><body>
+<a href="index.html">‹ Kembali ke editor</a><h2>📗 Belajar Koding</h2>
+<section class="hal" id="h-pemula"><div class="card"><h3>✍️ Tulis saja maumu</h3><p>Satu aturan per baris. Pakai <b>saat … maka …</b></p><textarea id="kal" autocapitalize="off" spellcheck="false" placeholder="saat tombol D2 ditekan maka kedipkan lampu 3 kali"></textarea><div class="bar" id="contoh"></div><p id="arti" style="white-space:pre-line;color:#8dff9a"></p><small>Awalan: saat tombol D2 ditekan / dilepas · selama tombol D2 ditekan · saat ada gerakan di D5 · saat A0 lebih dari 500 · setiap 2 detik · saat mulai · selalu<br>Aksi: nyalakan lampu · matikan D1 · kedipkan lampu 3 kali · bunyikan buzzer D6 · tunggu 1 detik · tulis "halo". Gabungkan dengan "lalu".</small></div><details id="les"><summary>🎓 Latihan terpandu</summary><div class="card"><div class="prog"><div id="bar"></div></div><h3 id="ljudul"></h3><p id="ltugas"></p><textarea id="latih" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ketik di sini"></textarea><p id="puji"></p><button id="lbantu">💡 Bantu aku</button> <button id="lulang">↺ Ulang dari awal</button></div></details></section>
+<section class="hal" id="h-blok"><div class="card"><h3>🧱 Blok</h3><div id="palet"></div><p><small>Blok "Selamanya", "Ulang", "Jika", dan "Selain" ditutup dengan "Akhir blok". "Selamanya" harus paling bawah susunan.</small></p></div><div id="susun"></div><button id="kosong">🗑 Kosongkan</button></section>
+<section class="hal" id="h-teks"><div class="card"><h3 id="judul"></h3><div class="bar" id="chips"></div><textarea id="src" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p><small id="kamus"></small></p></div></section>
+<section class="hal" id="h-cpp"><div class="card"><h3>⚙️ C++ (Arduino)</h3><textarea id="mentah" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="go" id="kirimcpp">Kirim ke editor</button></div></section>
+<div id="hasil"><p id="err"></p><button class="go" id="kirim">🚀 Kirim ke editor</button><details class="card"><summary>Lihat hasil C++</summary><pre id="cpp"></pre><button id="salin">📋 Salin</button></details></div>
+<footer>Pengembang : FathirrX2Bot • Tim : ArduinoIOS</footer>
+<nav><button data-m="pemula">🐣<br>Pemula</button><button data-m="blok">🧱<br>Blok</button><button data-m="indo">🇮🇩<br>Py Indo</button><button data-m="py">🐍<br>Python</button><button data-m="cpp">⚙️<br>C++</button></nav>
+<script>
+const INDO={jika:'if',lainjika:'elif',selain:'else',selama:'while',fungsi:'def',kembalikan:'return',untuk:'for',dalam:'in',rentang:'range',dan:'and',atau:'or',bukan:'not',benar:'True',salah:'False',nyalakan:'nyala',matikan:'mati',tunggu:'sleep',tunggu_ms:'sleep_ms',tulis:'print',baca:'digital_read',baca_analog:'analog_read',atur_pin:'pin_mode',analog:'analog_write',KELUAR:'OUTPUT',MASUK:'INPUT',MASUK_PULLUP:'INPUT_PULLUP',berhenti:'break',lanjut:'continue',LAMPU:'LED'};
+const eachCode=(s,f)=>s.split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/).map((p,i)=>i%2?p:f(p)).join('');
+function stripComment(s){let q='';for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='\\')i++;else if(c===q)q=''}else if(c==='"'||c==="'")q=c;else if(c==='#')return s.slice(0,i)}return s}
+function indoKePy(src){return src.split('\n').map(l=>{l=stripComment(l).trimEnd();l=l.replace(/^(\s*)selamanya\s*:/,'$1while True:').replace(/^(\s*)ulang\s+(.+?)\s+kali\s*:/,'$1for _u in range($2):');return eachCode(l,p=>p.replace(/[A-Za-z_]\w*/g,w=>Object.hasOwn(INDO,w)?INDO[w]:w))}).join('\n')}
+const CALL={nyala:[1,a=>`aiosTulis(${a[0]}, true)`],mati:[1,a=>`aiosTulis(${a[0]}, false)`],digital_write:[2,a=>`digitalWrite(${a[0]}, ${a[1]})`],digital_read:[1,a=>`digitalRead(${a[0]})`],analog_read:[1,a=>`analogRead(${a[0]})`],analog_write:[2,a=>`analogWrite(${a[0]}, ${a[1]})`],pin_mode:[2,a=>`pinMode(${a[0]}, ${a[1]})`],sleep:[1,a=>`delay((unsigned long)((${a[0]}) * 1000))`],sleep_ms:[1,a=>`delay(${a[0]})`]};
+function splitArgs(s){const r=[];let d=0,q='',cur='';for(let i=0;i<s.length;i++){const c=s[i];if(q){cur+=c;if(c==='\\')cur+=s[++i];else if(c===q)q='';continue}if(c==='"'||c==="'")q=c;if(c==='(')d++;if(c===')')d--;if(c===','&&!d){r.push(cur.trim());cur=''}else cur+=c}if(cur.trim())r.push(cur.trim());return r}
+function pyKeCpp(src){
+ const lines=[];src.split('\n').forEach((raw,i)=>{const l=stripComment(raw.replace(/\t/g,'    ')).trimEnd();if(l.trim()&&!/^\s*(import|from)\s/.test(l))lines.push({n:i+1,ind:l.match(/^ */)[0].length,t:l.trim()})});
+ const err=(l,m)=>{throw new Error(`Baris ${l.n}: ${m}`)};
+ let k=0;function block(ind){const r=[];while(k<lines.length&&lines[k].ind>=ind){const l=lines[k];if(l.ind>ind)err(l,'jarak spasi di awal baris tidak pas');k++;const node={l,body:null};if(l.t.endsWith(':')){if(k>=lines.length||lines[k].ind<=ind)err(l,'setelah tanda : harus ada baris yang menjorok');node.body=block(lines[k].ind)}r.push(node)}return r}
+ const tree=block(0);if(k<lines.length)err(lines[k],'jarak spasi tidak pas');
+ const vars=new Map(),outs=new Set(),modes=new Set(),funcs=[];let serial=false;
+ function expr(s,l){let d=0;eachCode(s,p=>{for(const c of p){if(c==='(')d++;if(c===')')d--}return p});if(d)err(l,'tanda kurung ( ) tidak pas');
+  if(/\*\*|\[|\]|\{|\}|\bf["']/.test(eachCode(s,p=>p)))err(l,'bagian ini belum didukung (daftar, kamus, pangkat, f-string)');
+  s=s.replace(/'((?:\\.|[^'\\])*)'/g,(m,x)=>'"'+x.replace(/"/g,'\\"')+'"');
+  s=eachCode(s,p=>p.replace(/\band\b/g,'&&').replace(/\bor\b/g,'||').replace(/\bnot\b\s*/g,'!').replace(/\bTrue\b/g,'true').replace(/\bFalse\b/g,'false').replace(/\bLED\b/g,'LED_BUILTIN').replace(/\/\//g,'/'));
+  // panggilan fungsi bawaan
+  let m,re=/\b(nyala|mati|digital_write|digital_read|analog_read|analog_write|pin_mode|sleep_ms|sleep)\s*\(/;
+  while((m=re.exec(s.replace(/"(?:\\.|[^"\\])*"/g,x=>'_'.repeat(x.length))))){let i=m.index+m[0].length,dp=1;for(;i<s.length&&dp;i++){if(s[i]==='(')dp++;if(s[i]===')')dp--}const a=splitArgs(s.slice(m.index+m[0].length,i-1)).map(x=>expr(x,l)),[n,f]=CALL[m[1]];if(a.length!==n)err(l,`${m[1]} butuh ${n} isian`);if(/^(nyala|mati|digital_write|analog_write)$/.test(m[1])&&/^(D\d|LED_BUILTIN|\d+)$/.test(a[0]))outs.add(a[0]);if(m[1]==='pin_mode')modes.add(a[0]);s=s.slice(0,m.index)+f(a)+s.slice(i)}
+  return s}
+ const type=v=>/^"/.test(v)?'String':/^(true|false)$/.test(v)?'bool':/^-?\d*\.\d+$/.test(v)?'float':'int';
+ function gen(nodes,p,fn,params){let o='';for(const {l,body} of nodes){let t=l.t,m;const sub=()=>gen(body,p+'  ',fn,params);
+  if(body){t=t.slice(0,-1).trim();
+   if(m=t.match(/^if\s+(.+)$/))o+=`${p}if (${expr(m[1],l)}) {\n${sub()}${p}}\n`;
+   else if(m=t.match(/^elif\s+(.+)$/)){if(!o.endsWith('}\n'))err(l,'lainjika/elif harus setelah jika/if');o+=`${p}else if (${expr(m[1],l)}) {\n${sub()}${p}}\n`}
+   else if(t==='else'){if(!o.endsWith('}\n'))err(l,'selain/else harus setelah jika/if');o+=`${p}else {\n${sub()}${p}}\n`}
+   else if(m=t.match(/^while\s+(.+)$/))o+=`${p}while (${expr(m[1],l)}) {\n${sub()}${p}  yield();\n${p}}\n`;
+   else if(m=t.match(/^for\s+(\w+)\s+in\s+range\s*\((.*)\)$/)){const a=splitArgs(m[2]).map(x=>expr(x,l));if(!a.length||a.length>3)err(l,'range butuh 1 sampai 3 angka');const [s,e,st]=a.length===1?['0',a[0],'1']:[a[0],a[1],a[2]||'1'];const v=m[1]==='_u'?'_u'+l.n:m[1];o+=`${p}for (int ${v} = ${s}; ${v} ${/^-/.test(st)?'>':'<'} ${e}; ${v} += ${st}) {\n${sub()}${p}  yield();\n${p}}\n`;}
+   else err(l,'perintah dengan : ini belum dikenal');continue}
+  if(m=t.match(/^print\s*\((.*)\)$/)){serial=true;const a=splitArgs(m[1]).map(x=>expr(x,l));a.forEach((x,i)=>{o+=`${p}Serial.print(${x});\n`;if(i<a.length-1)o+=`${p}Serial.print(" ");\n`});o+=`${p}Serial.println();\n`}
+  else if(t==='pass')continue;
+  else if(t==='break'||t==='continue')o+=`${p}${t};\n`;
+  else if(m=t.match(/^return\b\s*(.*)$/)){if(!fn)err(l,'return hanya di dalam fungsi');o+=`${p}return${m[1]?' '+expr(m[1],l):''};\n`}
+  else if(t.startsWith('global '))continue;
+  else if(m=t.match(/^([A-Za-z_]\w*)\s*([-+*/]?)=(?!=)\s*(.+)$/)){const v=expr(m[3],l);if(!(params||[]).includes(m[1])&&!m[2]){const ty=type(v);if(!vars.has(m[1])||ty==='float')vars.set(m[1],ty)}o+=`${p}${m[1]} ${m[2]}= ${v};\n`}
+  else if(/^[A-Za-z_]\w*\s*\(.*\)$/.test(t))o+=`${p}${expr(t,l)};\n`;
+  else err(l,`"${t}" belum dikenal`)}
+  return o}
+ let setup='',loop='';
+ tree.forEach((node,i)=>{const t=node.l.t;let m;
+  if(m=t.match(/^def\s+(\w+)\s*\((.*)\)\s*:$/)){const ps=splitArgs(m[2]);const has=n=>n.some(x=>/^return\s+\S/.test(x.l.t)||(x.body&&has(x.body)));funcs.push(`${has(node.body)?'int':'void'} ${m[1]}(${ps.map(x=>'int '+x).join(', ')}) {\n${gen(node.body,'  ',true,ps)}}\n`)}
+  else if(/^while\s+True\s*:$/.test(t)){if(i!==tree.length-1&&tree.slice(i+1).some(x=>!/^def /.test(x.l.t)))err(node.l,'"selamanya / while True" harus jadi bagian terakhir');loop=gen(node.body,'  ')}
+  else setup+=gen([node],'  ')});
+ const auto=[...outs].filter(x=>!modes.has(x)).map(x=>`  pinMode(${x}, OUTPUT);\n`).join('');
+ return `// Dibuat otomatis oleh ArduinoIOS Belajar\n`+[...vars].map(([n,t])=>`${t} ${n};\n`).join('')+`\nvoid aiosTulis(int pin, bool hidup) {\n  // LED bawaan menyala saat LOW\n  digitalWrite(pin, pin == LED_BUILTIN ? !hidup : hidup);\n}\n\n`+funcs.join('\n')+`\nvoid setup() {\n${serial?'  Serial.begin(115200);\n':''}${auto}${setup}}\n\nvoid loop() {\n${loop}}\n`}
+if(typeof module!=='undefined')module.exports={pyKeCpp,indoKePy};
+
+// ---- kalimat bahasa Indonesia -> Python Indo ----
+function kalimatKeIndo(teks){
+ const awal=[],masuk=new Map(),aturan=[],arti=[];let n=0;
+ const PIN=p=>!p||/^lampu$/i.test(p)?'LAMPU':p.toUpperCase();
+ const lines=teks.split('\n').map((t,i)=>({i:i+1,t:t.trim()})).filter(l=>l.t&&!l.t.startsWith('#'));
+ for(const {i,t} of lines){
+  const err=m=>{throw new Error(`Kalimat ${i}: ${m}`)};
+  const quotes=[];let s=t.replace(/"([^"]*)"/g,(m,q)=>{quotes.push(q.replace(/\\/g,''));return `§${quotes.length-1}`}).toLowerCase().replace(/^(saya|aku) (mau|ingin)\s+/,'').replace(/[.!]+$/,'').replace(/\s+/g,' ');
+  let m,jenis,kond,aksi,ket;
+  if(m=s.match(/^(saat|ketika|kalau|jika|selama) tombol (d\d) (ditekan|dilepas)\s*,?\s*(?:maka|nanti|bakal|akan)?\s+(.+)$/)){const p=m[2].toUpperCase();masuk.set(p,'MASUK_PULLUP');kond=`baca(${p}) == ${m[3]==='ditekan'?0:1}`;jenis=m[1]==='selama'?'selama':'saat';aksi=m[4];ket=`${jenis==='saat'?'Sekali setiap':'Terus selama'} tombol di ${p} ${m[3]}`}
+  else if(m=s.match(/^(saat|ketika|kalau|jika|selama) (?:ada gerakan|sensor gerak)(?: di| pin)? (d\d)(?: mendeteksi(?: gerakan)?)?\s*,?\s*(?:maka|nanti|bakal|akan)?\s+(.+)$/)){const p=m[2].toUpperCase();masuk.set(p,'MASUK');kond=`baca(${p}) == 1`;jenis=m[1]==='selama'?'selama':'saat';aksi=m[3];ket=`Ketika sensor gerak di ${p} mendeteksi`}
+  else if(m=s.match(/^(saat|ketika|kalau|jika|selama) (?:sensor )?a0 (lebih|kurang) dari (\d+)\s*,?\s*(?:maka|nanti|bakal|akan)?\s+(.+)$/)){kond=`baca_analog(A0) ${m[2]==='lebih'?'>':'<'} ${m[3]}`;jenis=m[1]==='selama'?'selama':'saat';aksi=m[4];ket=`Ketika nilai A0 ${m[2]} dari ${m[3]}`}
+  else if(m=s.match(/^setiap ([\d.,]+) detik\s*,?\s*(?:maka|nanti|bakal|akan)?\s+(.+)$/)){jenis='setiap';kond=Math.round(parseFloat(m[1].replace(',','.'))*1000);if(!(kond>0))err('jumlah detik tidak benar');aksi=m[2];ket=`Setiap ${m[1]} detik`}
+  else if(m=s.match(/^(?:saat|ketika) (?:mulai|dinyalakan|menyala)\s*,?\s*(?:maka|nanti|bakal|akan)?\s+(.+)$/)){jenis='mulai';aksi=m[1];ket='Sekali saat ESP menyala'}
+  else if(m=s.match(/^selalu\s+(.+)$/)){jenis='selalu';aksi=m[1];ket='Terus-menerus'}
+  else err(`belum paham "${t}". Awali dengan: saat tombol D2 ditekan maka… / setiap 1 detik… / saat mulai… / selalu…`);
+  const kode=[],katanya=[];
+  for(const a of aksi.split(/\s*(?:,| lalu | kemudian | dan )\s*/).filter(Boolean)){let x;
+   if(x=a.match(/^(nyalakan|hidupkan|bunyikan|matikan|diamkan)(?: (?:lampu|buzzer|relay|kipas))?(?: di| pin)?(?: (d\d))?$/)){if(/^\w+$/.test(a))err(`"${a}" apa? contoh: ${a} lampu`);if(/buzzer|relay|kipas/.test(a)&&!x[2])err(`sebutkan pinnya, contoh: ${a} D6`);const on=!/matikan|diamkan/.test(x[1]);kode.push(`${on?'nyalakan':'matikan'}(${PIN(x[2])})`);katanya.push(`${on?'nyalakan':'matikan'} ${x[2]?x[2].toUpperCase():'lampu bawaan'}`)}
+   else if(x=a.match(/^(?:kedipkan|kedip)(?: (?:lampu|buzzer))?(?: (d\d))?(?: (\d+) kali)?$/)){const p=PIN(x[1]),k=+(x[2]||1);kode.push(`ulang ${k} kali:`,`    nyalakan(${p})`,`    tunggu(0.3)`,`    matikan(${p})`,`    tunggu(0.3)`);katanya.push(`kedipkan ${x[1]?p:'lampu'} ${k} kali`)}
+   else if(x=a.match(/^(?:tunggu|jeda) ([\d.]+) detik$/)){kode.push(`tunggu(${parseFloat(x[1])})`);katanya.push(`tunggu ${x[1]} detik`)}
+   else if(x=a.match(/^(?:tulis|katakan|kirim teks) (?:§(\d+)|(.+))$/)){const q=x[1]!==undefined?quotes[+x[1]]:x[2].replace(/["\\]/g,'');kode.push(`tulis("${q}")`);katanya.push(`tulis "${q}" di Serial`)}
+   else err(`aksi "${a}" belum dikenal. Pilihan: nyalakan, matikan, kedipkan, tunggu 1 detik, tulis "halo"`)}
+  n++;arti.push(`${n}. ${ket}: ${katanya.join(', lalu ')}.`);
+  const isi=kode.map(k=>'    '+k);
+  if(jenis==='mulai')awal.push(...kode);
+  else if(jenis==='selalu')aturan.push(...kode);
+  else if(jenis==='selama')aturan.push(`jika ${kond}:`,...isi);
+  else if(jenis==='saat'){awal.push(`lama${n} = salah`);aturan.push(`kini${n} = salah`,`jika ${kond}:`,`    kini${n} = benar`,`jika kini${n} dan bukan lama${n}:`,...isi,`lama${n} = kini${n}`)}
+  else{awal.push(`waktu${n} = 0`);aturan.push(`jika millis() - waktu${n} >= ${kond}:`,`    waktu${n} = millis()`,...isi)}
+ }
+ const out=[...[...masuk].map(([p,md])=>`atur_pin(${p}, ${md})`),...awal];
+ if(aturan.length)out.push('selamanya:',...aturan.map(x=>'    '+x),'    tunggu_ms(20)');
+ return{kode:out.join('\n'),arti:arti.join('\n')}}
+const $=id=>document.getElementById(id);
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+const CONTOH={indo:'# Lampu kedip\nselamanya:\n    nyalakan(LAMPU)\n    tunggu(0.5)\n    matikan(LAMPU)\n    tunggu(0.5)\n',py:'# Blink\nwhile True:\n    nyala(LED)\n    sleep(0.5)\n    mati(LED)\n    sleep(0.5)\n'};
+let mode=get('blj_mode')||'pemula',hasil='';
+function pilih(m){mode=m;set('blj_mode',m);document.querySelectorAll('.hal').forEach(h=>h.hidden=h.id!=='h-'+(m==='py'||m==='indo'?'teks':m));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('hasil').hidden=m==='cpp';
+ if(m==='py'||m==='indo'){$('src').value=get('blj_'+m)??CONTOH[m];$('judul').textContent=m==='py'?'🐍 Python':'🇮🇩 Python Indo';$('kamus').textContent=m==='py'?'nyala(LED) · mati(D1) · digital_read(D2) · analog_read(A0) · analog_write(D1, 100) · sleep(1) · print("hai") · if / elif / else · while True · for i in range(5) · def':'nyalakan(LAMPU) · matikan(D1) · baca(D2) · baca_analog(A0) · analog(D1, 100) · tunggu(1) · tulis("hai") · jika / lainjika / selain · selamanya · ulang 5 kali · selama · fungsi';chips()}
+ if(m==='blok')gambarBlok();if(m==='pemula')pelajaran();ubah()}
+function sumber(){if(mode==='indo')return indoKePy($('src').value);if(mode==='py')return $('src').value;if(mode==='blok')return indoKePy(blokTeks());if(mode==='pemula'){if($('les').open)return indoKePy($('latih').value);const k=$('kal').value;if(!k.trim()){$('arti').textContent='';return ''}$('arti').textContent='';const h=kalimatKeIndo(k);$('arti').textContent='Artinya:\n'+h.arti;return indoKePy(h.kode)}return ''}
+function ubah(){if(mode==='cpp')return;try{const s=sumber();hasil=s.trim()?pyKeCpp(s):'';$('err').textContent=hasil?'✅ Siap dikirim':'Belum ada perintah.';$('cpp').textContent=hasil}catch(e){hasil='';$('err').textContent='❌ '+e.message;$('cpp').textContent=''}}
+function sisip(t){const a=$('src');a.setRangeText(t,a.selectionStart,a.selectionEnd,'end');a.focus();a.dispatchEvent(new Event('input'))}
+function chips(){const L=mode==='indo'?['    ','selamanya:\n    ','nyalakan(LAMPU)','matikan(LAMPU)','tunggu(1)','jika ','selain:\n    ','ulang 3 kali:\n    ','tulis("")']:['    ','while True:\n    ','nyala(LED)','mati(LED)','sleep(1)','if ','else:\n    ','for i in range(3):\n    ','print("")'];$('chips').replaceChildren(...L.map(t=>{const b=el('button',t==='    '?'⇥ Tab':t.split('\n')[0]);b.onpointerdown=e=>e.preventDefault();b.onclick=()=>sisip(t);return b}))}
+$('src').oninput=()=>{set('blj_'+mode,$('src').value);ubah()};
+$('src').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const a=$('src'),l=a.value.slice(0,a.selectionStart).split('\n').pop();sisip('\n'+l.match(/^\s*/)[0]+(l.trim().endsWith(':')?'    ':''))};
+// ---- blok ----
+const B={selamanya:['🔁 Selamanya',[],'#7c4dff',()=>'selamanya:',1],ulang:['🔂 Ulang … kali',['3'],'#7c4dff',a=>`ulang ${a[0]} kali:`,1],jika:['❓ Jika pin … ditekan',['D2'],'#ef6c00',a=>`jika baca(${a[0]}) == 0:`,1],selain:['↪️ Selain itu',[],'#ef6c00',()=>'selain:',1],akhir:['⏹ Akhir blok',[],'#546e7a'],nyala:['💡 Nyalakan pin',['LAMPU'],'#00897b',a=>`nyalakan(${a[0]})`],mati:['🌑 Matikan pin',['LAMPU'],'#00897b',a=>`matikan(${a[0]})`],tunggu:['⏱ Tunggu (detik)',['1'],'#1565c0',a=>`tunggu(${a[0]})`],tulis:['💬 Tulis teks',['halo'],'#ad1457',a=>`tulis("${a[0].replace(/["\\]/g,'')}")`]};
+let blok;try{blok=JSON.parse(get('blj_blok'))}catch{}if(!Array.isArray(blok))blok=[['selamanya'],['nyala','LAMPU'],['tunggu','1'],['mati','LAMPU'],['tunggu','1'],['akhir']];
+function blokTeks(){let d=0,o=[],isi=[];for(const [k,v] of blok){if(k==='akhir'){if(d){if(!isi[d])o.push('    '.repeat(d)+'pass');d--}continue}const x=B[k];if(!x)continue;o.push('    '.repeat(d)+x[3]([v??'']));isi[d]=true;if(x[4]){d++;isi[d]=false}}if(d&&!isi[d])o.push('    '.repeat(d)+'pass');return o.join('\n')}
+function simpanBlok(){set('blj_blok',JSON.stringify(blok));ubah()}
+function gambarBlok(){let d=0;$('susun').replaceChildren(...blok.map((b,i)=>{const [k,v]=b,x=B[k];if(k==='akhir')d=Math.max(0,d-1);const c=el('div',undefined,'blk');c.style.marginLeft=d*22+'px';c.style.background=x[2];c.append(el('span',x[0]));if(x[1].length){const n=el('input');n.value=v;n.autocapitalize='off';n.oninput=()=>{b[1]=n.value;simpanBlok()};c.append(n)}for(const [t,f] of [['↑',()=>i&&blok.splice(i-1,0,...blok.splice(i,1))],['↓',()=>blok.splice(i+1,0,...blok.splice(i,1))],['✕',()=>blok.splice(i,1)]]){const q=el('button',t);q.onclick=()=>{f();gambarBlok();simpanBlok()};c.append(q)}if(x[4])d++;return c}))}
+$('palet').replaceChildren(...Object.entries(B).map(([k,x])=>{const q=el('button',x[0]);q.style.background=x[2];q.onclick=()=>{blok.push(x[1].length?[k,x[1][0]]:[k]);gambarBlok();simpanBlok()};return q}));
+$('kosong').onclick=()=>{if(confirm('Hapus semua blok?')){blok=[];gambarBlok();simpanBlok()}};
+// ---- pemula: dipandu otomatis ----
+const P=[['Nyalakan lampu','Ketik perintah untuk menyalakan lampu bawaan.','nyalakan(LAMPU)',s=>/^nyalakan\(LAMPU\)/m.test(s)],['Tunggu sebentar','Di baris baru, suruh ESP menunggu 1 detik.','tunggu(1)',s=>/nyalakan\(LAMPU\)[\s\S]*^tunggu\(\s*[\d.]+\s*\)/m.test(s)],['Matikan lagi','Tambahkan perintah mematikan lampu, lalu tunggu lagi.','matikan(LAMPU)\ntunggu(1)',s=>/matikan\(LAMPU\)[\s\S]*tunggu\(/.test(s)],['Ulangi selamanya','Tulis selamanya: di paling atas, lalu beri 4 spasi di depan semua baris lain.','selamanya:\n    nyalakan(LAMPU)\n    tunggu(1)\n    matikan(LAMPU)\n    tunggu(1)',s=>/^selamanya:\n( {4}.*\n?)*? {4}nyalakan\(LAMPU\)[\s\S]* {4}matikan\(LAMPU\)\n {4}tunggu/m.test(s)]];
+let step=Math.min(+get('blj_step')||0,P.length);
+$('latih').value=get('blj_latih')||'';
+function pelajaran(){const s=P[step];$('bar').style.width=step/P.length*100+'%';$('ljudul').textContent=s?`Langkah ${step+1}/${P.length}: ${s[0]}`:'🎉 Lulus! Kamu sudah membuat lampu kedip';$('ltugas').textContent=s?s[1]:'Tekan "Kirim ke editor", lalu ▶ Upload.';$('lbantu').hidden=!s;$('lcek')}
+function cek(){set('blj_latih',$('latih').value);ubah();const s=P[step];if(!s){return}if(s[3]($('latih').value.replace(/\t/g,'    '))&&hasil){step++;set('blj_step',step);$('puji').textContent='✅ Benar! Lanjut.';pelajaran()}else $('puji').textContent=''}
+$('latih').oninput=cek;
+$('lbantu').onclick=()=>{const s=P[step];if(!s)return;$('latih').value=step===3?s[2]:($('latih').value.trimEnd()+'\n'+s[2]).trim();cek()};
+$('lulang').onclick=()=>{step=0;set('blj_step',0);$('latih').value='';set('blj_latih','');$('puji').textContent='';pelajaran();ubah()};
+$('kal').value=get('blj_kal')||'';
+$('kal').oninput=()=>{set('blj_kal',$('kal').value);ubah()};$('les').ontoggle=ubah;
+$('contoh').replaceChildren(...['saat tombol D2 ditekan maka nyalakan lampu','saat tombol D2 dilepas maka matikan lampu','setiap 2 detik kedipkan lampu','saat ada gerakan di D5 maka bunyikan buzzer D6 lalu tunggu 2 detik lalu matikan D6','saat mulai tulis "halo"'].map(t=>{const q=el('button','+ '+t);q.onclick=()=>{$('kal').value=($('kal').value.trimEnd()+'\n'+t).trim();$('kal').oninput()};return q}));
+// ---- kirim ----
+function kirim(kode){if(!kode.trim())return alert('Belum ada kode yang benar.');if(!confirm('Ganti kode di editor utama? Kode lama disimpan di tab Proyek.'))return;const lama=get('code');if(lama){let p=[];try{p=JSON.parse(get('projects'))||[]}catch{}p=[{n:'Sebelum Belajar '+new Date().toLocaleString('id-ID'),c:lama,l:get('libs')||''},...p];set('projects',JSON.stringify(p))}set('code',kode);if(get('code')!==kode)return alert('Gagal menyimpan. Salin kode C++ secara manual.');location.href='index.html'}
+$('kirim').onclick=()=>kirim(hasil);
+$('kirimcpp').onclick=()=>kirim($('mentah').value);
+$('salin').onclick=async()=>{try{await navigator.clipboard.writeText(hasil);alert('Tersalin')}catch{alert('Gagal menyalin')}};
+$('mentah').value=get('code')||'';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>pilih(b.dataset.m));
+pilih(mode);
+
+</script><script src="status.js"></script></body></html>

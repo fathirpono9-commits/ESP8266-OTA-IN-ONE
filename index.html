@@ -72,7 +72,7 @@ body.light .full{background:linear-gradient(165deg,#d9f6f4,#fff 70%)}body.light 
 </head><body>
 <div id="splash"><div id="sic"><img src="ikon.png" alt="" style="width:96px;height:96px;border-radius:22px"></div><b>ArduinoIOS</b><small>Pengembang : FathirrX2Bot<br>Tim : ArduinoIOS</small></div>
 
-<header><b>ArduinoIOS</b><a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛</a><a class="btn" href="kamera.html">📷</a><button id="build" class="go">▶ Upload</button></header>
+<header><b>ArduinoIOS</b><a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛</a><a class="btn" href="belajar.html">📗</a><a class="btn" href="kamera.html">📷</a><button id="build" class="go">▶ Upload</button></header>
 <main>
 <section id="tab-code" class="on">
 <div class="bar" id="keys"></div><div class="bar" id="sug"></div>
@@ -207,8 +207,8 @@ void loop() {
 <p>Tambahkan WiFi lewat tab <b>WiFi</b> (mode setup). Selanjutnya update masuk otomatis.</p>
 </section>
 <section id="tab-bot"><h3>🤖 Pembuat kode bot Telegram</h3>
-<input id="btok" placeholder="Token bot dari @BotFather" autocapitalize="off" autocorrect="off">
-<input id="bchat" placeholder="Chat ID kamu (disarankan, agar orang lain tak bisa)" inputmode="numeric">
+<p><small>Token tidak diisi di sini. Setelah Upload, isi di halaman ESP supaya tidak masuk GitHub.</small></p>
+<button id="bopen">🔐 Isi token di halaman ESP</button>
 <div style="display:flex;gap:6px"><input id="bn" placeholder="Nama (lampu)" autocapitalize="off"><input id="bp" placeholder="Pin (D1 / 5)" autocapitalize="characters"></div>
 <button id="badd">➕ Tambah perintah</button><div id="bl"></div><button id="bgen" class="go">⚙️ Buat kode</button>
 <p><small>Tiap nama membuat /nama_on dan /nama_off. WiFi memakai yang sudah diatur di ESP. Library dipasang otomatis.</small></p></section>
@@ -449,7 +449,7 @@ static void page() {
   h += String("<div class=c><h3>Status</h3>Versi: ") + FW_VERSION + "<br>Sinyal: " + WiFi.RSSI() + " dBm<br>Menyala: " + (millis() / 60000) + " menit</div>";
   if (safeMode) h += F("<div class=c><b>Mode penyelamat aktif.</b> Kodemu dijeda karena ESP sering restart. Upload kode yang sudah diperbaiki.</div>");
   h += F("<div class=c><h3>Sandi halaman ESP</h3><form method=post action=/pw>Sandi baru (kosong = tanpa sandi)<input name=p type=password><button>Simpan sandi</button></form></div>");
-  h += F("<a class=b href=/panel>Panel kontrol</a><a class=b href=/serial>Serial Monitor</a>");
+  h += F("<a class=b href=/bot>Bot Telegram</a><a class=b href=/panel>Panel kontrol</a><a class=b href=/serial>Serial Monitor</a>");
   web.send(200, "text/html", h);
 }
 static void done(const char *title, const char *info, bool restart) {
@@ -531,7 +531,42 @@ static void panelBack() {
   web.sendHeader("Location", "/panel");
   web.send(303);
 }
+static String botPart(int i) {
+  File f = LittleFS.open("/bot", "r");
+  if (!f) return "";
+  String v = f.readString();
+  f.close();
+  int t = v.indexOf('\t');
+  if (t < 0) return "";
+  return i ? v.substring(t + 1) : v.substring(0, t);
+}
+// Dipakai kode bot. Token hanya tersimpan di ESP.
+String aiosToken() { return botPart(0); }
+String aiosChatId() { return botPart(1); }
+static void botPage() {
+  if (!authOk()) return;
+  String h = FPSTR(STYLE);
+  h += F("<h1>Bot Telegram</h1><div class=c><p>");
+  h += aiosToken().length() ? F("Token sudah tersimpan.") : F("Token belum diisi.");
+  h += F("</p><form method=post action=/botsave>Token dari @BotFather<input name=t type=password required>Chat ID kamu<input name=c value=\"");
+  h += esc(aiosChatId());
+  h += F("\"><button>Simpan lalu restart</button></form></div><a class=b href=/>Kembali</a>");
+  web.send(200, "text/html", h);
+}
 static void routes() {
+  web.on("/bot", botPage);
+  web.on("/botsave", HTTP_POST, []() {
+    if (!authOk()) return;
+    String t = web.arg("t"), c = web.arg("c");
+    t.trim();
+    c.trim();
+    File f = LittleFS.open("/bot", "w");
+    f.print(t + "\t" + c);
+    f.close();
+    done("Bot disimpan", "ESP restart. Tunggu 30 detik.", false);
+    delay(1000);
+    ESP.restart();
+  });
   web.on("/serial", monitorPage);
   web.on("/log", []() { if (!authOk()) return; web.send(200, "text/plain; charset=utf-8", monLog); });
   web.on("/tx", HTTP_POST, []() {
@@ -981,9 +1016,13 @@ $('openpanel').onclick=()=>location.href='http://'+esp()+'/panel';
 let bcmds=[];
 function bdraw(){$('bl').replaceChildren(...bcmds.map((c,i)=>row('/'+c.n+'_on, /'+c.n+'_off → '+c.p,'✕',()=>{bcmds.splice(i,1);bdraw()})))}
 $('badd').onclick=()=>{const n=$('bn').value.trim().toLowerCase().replace(/[^a-z0-9]/g,''),p=$('bp').value.trim().toUpperCase();if(!n)return alert('Isi nama perintah (huruf atau angka).');if(!/^(D[0-8]|\d{1,2})$/.test(p))return alert('Pin: D0 sampai D8, atau nomor GPIO.');bcmds.push({n,p});$('bn').value=$('bp').value='';bdraw()};
-$('bgen').onclick=()=>{const t=$('btok').value.trim().replace(/"/g,'');if(!t||!bcmds.length)return alert('Isi token dan tambah minimal 1 perintah.');const id=$('bchat').value.replace(/\D/g,'');
-const c='#include <WiFiClientSecure.h>\n#include <UniversalTelegramBot.h>\n#include <ArduinoJson.h>\n\n#define BOT_TOKEN "'+t+'"\n#define CHAT_ID "'+id+'"\n\nWiFiClientSecure client;\nUniversalTelegramBot bot(BOT_TOKEN, client);\nunsigned long last = 0;\n\nvoid setup() {\n  client.setInsecure();\n'+bcmds.map(x=>'  pinMode('+x.p+', OUTPUT);\n').join('')+'}\n\nvoid loop() {\n  if (millis() - last < 1000) return;\n  last = millis();\n  int n = bot.getUpdates(bot.last_message_received + 1);\n  for (int i = 0; i < n; i++) {\n    String id = bot.messages[i].chat_id;\n    String t = bot.messages[i].text;\n    if (String(CHAT_ID).length() && id != CHAT_ID) continue;\n'+bcmds.map(x=>'    if (t == "/'+x.n+'_on") { digitalWrite('+x.p+', HIGH); bot.sendMessage(id, "'+x.n+' nyala", ""); }\n    if (t == "/'+x.n+'_off") { digitalWrite('+x.p+', LOW); bot.sendMessage(id, "'+x.n+' mati", ""); }\n').join('')+'  }\n}\n';
+$('bgen').onclick=()=>{if(!bcmds.length)return alert('Tambah minimal 1 perintah.');
+const c='#include <WiFiClientSecure.h>\n#include <UniversalTelegramBot.h>\n#include <ArduinoJson.h>\n\n// Token dan Chat ID diisi di halaman ESP, bukan di kode\nString aiosToken();\nString aiosChatId();\n\nWiFiClientSecure client;\nUniversalTelegramBot *bot;\nunsigned long last = 0;\n\nvoid setup() {\n  client.setInsecure();\n  bot = new UniversalTelegramBot(aiosToken(), client);\n'+bcmds.map(x=>'  pinMode('+x.p+', OUTPUT);\n').join('')+'}\n\nvoid loop() {\n  if (!aiosToken().length() || millis() - last < 1500) return;\n  last = millis();\n  int n = bot->getUpdates(bot->last_message_received + 1);\n  for (int i = 0; i < n; i++) {\n    String id = bot->messages[i].chat_id;\n    String t = bot->messages[i].text;\n    if (id != aiosChatId()) {\n      if (!aiosChatId().length()) bot->sendMessage(id, "Chat ID kamu: " + id + ". Isi di halaman ESP.", "");\n      continue;\n    }\n'+bcmds.map(x=>'    if (t == "/'+x.n+'_on") { digitalWrite('+x.p+', HIGH); bot->sendMessage(id, "'+x.n+' nyala", ""); }\n    if (t == "/'+x.n+'_off") { digitalWrite('+x.p+', LOW); bot->sendMessage(id, "'+x.n+' mati", ""); }\n').join('')+'  }\n}\n';
 if(!confirm('Ganti kode sekarang dengan kode bot?'))return;setCode(c);addLib('UniversalTelegramBot');addLib('ArduinoJson');tab('code')};
+$('bopen').onclick=()=>location.href='http://'+esp()+'/bot';
+// ---- cegah token ikut ter-upload ----
+const RAHASIA=/\b\d{6,}:[\w-]{30,}|github_pat_\w{20,}|\bghp_\w{30,}/;
+document.addEventListener('click',e=>{const t=e.target.closest('#build,#bkup,#psave');if(!t||t.id==='psave')return;const semua=$('code').value+(t.id==='bkup'?JSON.stringify([pmem,hist2()]):'');if(RAHASIA.test(semua)){e.preventDefault();e.stopImmediatePropagation();alert('Dibatalkan: ada token di kode'+(t.id==='bkup'?', proyek, atau riwayat':'')+'. Hapus dulu, lalu isi token di halaman ESP.')}},true);
 // ---- ikon Home Screen + layar pembuka ----
 
 if(navigator.standalone){$('splash').classList.add('on');setTimeout(()=>{$('splash').style.opacity=0;setTimeout(()=>$('splash').remove(),500)},1100)}
