@@ -2,6 +2,11 @@
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kamera AI - ArduinoIOS</title>
+<link rel="apple-touch-icon" href="ikon.png">
+<link rel="icon" href="ikon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ArduinoIOS">
+
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:520px;padding:16px;background:#0a0d10;color:#eef3f5;font:15px/1.5 -apple-system,sans-serif}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}header b{font:600 15px Orbitron,sans-serif;letter-spacing:1px}
@@ -82,7 +87,7 @@ document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>{
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.6"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.1.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -270,6 +275,7 @@ async function pindai(){
       const img=ambil(480),q=jsQR(img.data,img.width,img.height);
       if(q){$('info').textContent=q.data;kirimPesan('Q:'+q.data.slice(0,80));}
     }else if(m==='wajah'){
+      if(typeof blazeface==='undefined')throw new Error('Pustaka wajah gagal dimuat, cek internet lalu muat ulang');
       if(!muka)muka=await blazeface.load();
       const n=(await muka.estimateFaces($('v'),false)).length;
       $('info').textContent='Wajah: '+n;kirimPesan('F:'+n);
