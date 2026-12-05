@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Lab Rangkaian - ArduinoIOS</title><style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:640px;padding:20px 14px 110px;background:#0a0d10;color:#eef3f5;font:15px/1.5 -apple-system,sans-serif}
+a{color:#3fd0d6;text-decoration:none}button,select,input,textarea{font:inherit;font-size:16px;border:0;border-radius:12px;background:#1a2127;color:#eef3f5;padding:10px 12px;max-width:100%}
+select,input,textarea{border:1px solid #26313a}input,textarea,#board{width:100%}textarea{font:13px ui-monospace,Menlo,monospace;height:180px;white-space:pre}
+.go{background:#3fd0d6;color:#041113;font-weight:700;width:100%;margin-top:6px}.card{background:#12171c;border:1px solid #1f272e;border-radius:16px;padding:12px;margin:8px 0}.card label{display:block;margin:6px 0}.card small{display:block;color:#93a1ae;margin:6px 0}
+#komp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kmp{display:flex;flex-direction:column;align-items:center;padding:10px 4px}.kmp span{font-size:30px}.kmp small{font-size:11px;line-height:1.3}
+.gbr{background:#0d1318;border:1px solid #1d3a42;border-radius:16px;padding:6px;overflow:hidden}
+.alir{animation:alir 1s linear infinite}.alir.balik{animation-direction:reverse}@keyframes alir{to{stroke-dashoffset:-32}}
+.kbl{border-left:5px solid;background:#12171c;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}pre{overflow-x:auto;background:#05080a;padding:10px;border-radius:10px;font-size:12px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#12171c;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}nav button{flex:1;background:none;font-size:11px;padding:6px 2px}nav button.on{background:#1d3a40;color:#3fd0d6}
+[hidden]{display:none!important}footer{text-align:center;font-size:11px;color:#2fd5c8;padding:14px}
+</style></head><body>
+<a href="index.html">‹ Kembali ke editor</a><h2>🔬 Lab Rangkaian</h2>
+<section id="h-board"><select id="board"></select><p><small>Ketuk pin untuk melihat fungsinya. Gambar adalah skema urutan pin; cocokkan dengan tulisan di board-mu karena tiap pabrik bisa berbeda.</small></p><div class="gbr" id="gboard"></div><div class="card" id="pininfo">Ketuk sebuah pin.</div></section>
+<section id="h-komp"><p id="pesan">Ketuk untuk menambahkan ke rangkaian.</p><div id="komp"></div></section>
+<section id="h-rangkai"><div class="gbr" id="grangkai"></div><div id="warn"></div><h3>Pin komponen</h3><div id="daftar"></div><button id="bersih">🗑 Kosongkan</button><h3>⚡ Alur kabel dan listrik</h3><div id="alur"></div><p><small>Lepas USB saat memasang kabel. Ini panduan, bukan simulasi listrik.</small></p></section>
+<section id="h-cek"><h3>🔍 Cocokkan kode dengan rangkaian</h3><textarea id="kode" autocapitalize="off" spellcheck="false"></textarea><button class="go" id="periksa">Periksa</button><div id="hasilcek"></div><p><small>Memeriksa pin yang dipakai kode, bukan benar-tidaknya logika program.</small></p></section>
+<section id="h-tebak"><h3>🔮 Tebak kode</h3><p id="jml"></p><input id="cari" placeholder="Cari, misalnya alarm"><div id="ide"></div></section>
+<footer>Pengembang : FathirrX2Bot • Tim : ArduinoIOS</footer>
+<nav><button data-t="board">🟦<br>Board</button><button data-t="komp">🧰<br>Komponen</button><button data-t="rangkai">🔌<br>Rangkai</button><button data-t="cek">🔍<br>Cek Kode</button><button data-t="tebak">🔮<br>Tebak Kode</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const load=(k,d)=>{try{return JSON.parse(get(k))??d}catch{return d}};
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+const pins=s=>s.split(' ');
+const NODE={D0:16,D1:5,D2:4,D3:0,D4:2,D5:14,D6:12,D7:13,D8:15};
+const BOARD={
+ nodemcu:{n:'NodeMCU ESP8266',kiri:pins('A0 RSV RSV SD3 SD2 SD1 CMD SD0 CLK GND 3V3 EN RST GND VIN'),kanan:pins('D0 D1 D2 D3 D4 3V3 GND D5 D6 D7 D8 RX TX GND 3V3'),dig:pins('D5 D6 D7 D1 D2 D0 D4 D3 D8'),ana:['A0'],scl:'D1',sda:'D2',v5:'VIN',boot:['D3','D4','D8']},
+ d1mini:{n:'Wemos D1 mini',kiri:pins('RST A0 D0 D5 D6 D7 D8 3V3'),kanan:pins('TX RX D1 D2 D3 D4 GND 5V'),dig:pins('D5 D6 D7 D1 D2 D0 D4 D3 D8'),ana:['A0'],scl:'D1',sda:'D2',v5:'5V',boot:['D3','D4','D8']},
+ esp32:{n:'ESP32 DevKit (30 pin)',kiri:pins('EN VP VN 34 35 32 33 25 26 27 14 12 13 GND VIN'),kanan:pins('23 22 TX RX 21 19 18 5 17 16 4 2 15 GND 3V3'),dig:pins('23 19 18 17 16 4 13 14 27 26 25 33 32 5 22 21'),ana:pins('34 35 32 33'),scl:'22',sda:'21',v5:'VIN',boot:['2','5','12','15']}};
+// k: out | in | ana | dht | sonar | servo | i2c
+const KOMP={
+ led:['💡','LED','out','',['SIG'],'Pasang resistor 220Ω seri. Kaki panjang ke pin.'],
+ buzzer:['🔔','Buzzer aktif','out','',['+'],'Kaki − ke GND.'],
+ relay:['🔌','Modul relay','out','5V',['IN'],'Banyak modul aktif saat LOW. Jangan sambung listrik 220V tanpa ahli.'],
+ motor:['🌀','Kipas/motor lewat driver','out','5V',['IN'],'Motor tidak boleh langsung ke pin. Pakai driver atau relay, daya terpisah, GND disatukan.'],
+ tombol:['🔘','Push button','in','',['SIG'],'Kaki satunya ke GND. Memakai pull-up internal.'],
+ pir:['🏃','Sensor gerak PIR','in','5V',['OUT'],'Butuh sekitar 1 menit untuk stabil.'],
+ ir:['🚧','Sensor halangan IR','in','3V3',['OUT'],'Umumnya LOW saat ada halangan.'],
+ cahayaD:['🌗','Sensor cahaya (DO)','in','3V3',['DO'],'Atur kepekaan dengan trimpot.'],
+ getar:['📳','Sensor getar SW-420','in','3V3',['DO'],'Umumnya HIGH saat bergetar.'],
+ ldr:['☀️','LDR (analog)','ana','3V3',['AO'],'LDR polos butuh resistor pembagi 10kΩ.'],
+ tanah:['🌱','Kelembapan tanah','ana','3V3',['AO'],'Nilai berbeda tiap sensor, kalibrasi dulu.'],
+ gas:['💨','Sensor gas MQ-2','ana','5V',['AO'],'Keluaran bisa melebihi batas pin: pakai pembagi tegangan. Bukan alat keselamatan.'],
+ pot:['🎚','Potensiometer','ana','3V3',['TENGAH'],'Kaki pinggir ke 3V3 dan GND.'],
+ dht:['🌡','DHT11 / DHT22','dht','3V3',['DATA'],'Modul DHT22: ganti DHT11 di kode.'],
+ sonar:['📏','Ultrasonik HC-SR04','sonar','5V',['TRIG','ECHO'],'ECHO 5V wajib lewat pembagi tegangan (1kΩ dan 2kΩ).'],
+ servo:['🦾','Servo SG90','servo','5V',['SIG'],'Servo sebaiknya diberi daya 5V terpisah, GND disatukan.'],
+ oled:['🖥','OLED SSD1306 I2C','i2c','3V3',['SCL','SDA'],'Alamat umum 0x3C.']};
+let papan=load('lab_papan','nodemcu');if(!BOARD[papan])papan='nodemcu';
+let rk=load('lab_rk',[]);if(!Array.isArray(rk))rk=[];rk=rk.filter(c=>KOMP[c.k]&&Array.isArray(c.p));
+const simpan=()=>{set('lab_rk',JSON.stringify(rk));set('lab_papan',JSON.stringify(papan))};
+const B=()=>BOARD[papan],K=c=>KOMP[c.k];
+const nama=p=>papan==='esp32'&&/^\d+$/.test(p)?'GPIO'+p:p;
+const terpakai=()=>new Set(rk.flatMap(c=>c.p));
+function pilihanPin(k,i){const t=KOMP[k][2],b=B();if(t==='ana')return b.ana;if(t==='i2c')return[i?b.sda:b.scl];let a=b.dig;if(papan==='esp32'&&(t==='in'||(t==='sonar'&&i===1)))a=[...a,'34','35'];return a}
+function tambah(k){const p=[],u=terpakai();for(let i=0;i<KOMP[k][4].length;i++){const a=pilihanPin(k,i),x=KOMP[k][2]==='i2c'?a[0]:a.find(q=>!u.has(q)&&!p.includes(q));if(!x)return alert('Pin di board ini sudah habis untuk '+KOMP[k][1]+'.');if(KOMP[k][2]==='i2c'&&rk.some(c=>K(c)[2]!=='i2c'&&c.p.includes(x)))return alert('Pin I2C '+nama(x)+' sedang dipakai komponen lain. Pindahkan dulu.');p.push(x)}rk.push({k,p});simpan();gambar();$('pesan').textContent='✅ '+KOMP[k][1]+' ditambahkan. Lihat tab Rangkai.'}
+function label(c){const sama=rk.filter(x=>x.k===c.k);return K(c)[1]+(sama.length>1?' #'+(sama.indexOf(c)+1):'')}
+const daya=c=>K(c)[3]==='5V'?B().v5:K(c)[3]==='3V3'?(papan==='d1mini'?'3V3':'3V3'):'';
+function kabel(){const o=[];rk.forEach((c,n)=>{if(daya(c))o.push({n,dari:daya(c),ke:'VCC',warna:'#ff4d4d',ket:'listrik mengalir dari board ke komponen'});c.p.forEach((p,i)=>{const masuk=['in','ana','dht'].includes(K(c)[2])||K(c)[4][i]==='ECHO';o.push({n,dari:p,ke:K(c)[4][i],warna:['#ffd23f','#3fd0d6','#8dff9a','#c792ff','#ff9f43'][n%5],masuk,ket:K(c)[2]==='dht'?'data bolak-balik':K(c)[2]==='i2c'?'komunikasi I2C':masuk?'sinyal dari komponen ke board':'sinyal perintah dari board ke komponen'})});o.push({n,dari:'GND',ke:c.k==='tombol'?'kaki 2':'GND',warna:'#8899a6',balik:true,ket:'jalur pulang listrik'})});return o}
+function peringatan(){const w=[],pakai={};rk.forEach(c=>c.p.forEach(p=>(pakai[p]=pakai[p]||[]).push(c)));for(const [p,a] of Object.entries(pakai)){if(a.length>1&&!a.every(c=>K(c)[2]==='i2c'))w.push(`❌ ${nama(p)} dipakai ${a.map(label).join(' dan ')}. Pindahkan salah satu.`);if(B().boot.includes(p))w.push(`⚠️ ${nama(p)} memengaruhi proses boot. Kalau ESP tidak menyala, pindahkan kabelnya.`)}if(papan!=='esp32'&&rk.filter(c=>K(c)[2]==='ana').length>1)w.push('❌ ESP8266 hanya punya satu pin analog (A0).');if(papan==='esp32'&&rk.some(c=>K(c)[2]==='ana'))w.push('⚠️ Pin ESP32 maksimal 3,3V.');return w}
+// ---- gambar board ----
+const NS='http://www.w3.org/2000/svg';
+const s=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;return e};
+function boardSvg(dgKabel){const b=B(),n=Math.max(b.kiri.length,b.kanan.length),H=Math.max(n*24+90,dgKabel?rk.length*86+40:0),W=dgKabel?360:260,x=dgKabel?10:60,w=140;
+ const svg=s('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%'}),u=terpakai(),pos={};
+ svg.append(s('rect',{x,y:10,width:w,height:n*24+60,rx:10,fill:papan==='d1mini'?'#14467a':'#1c2126',stroke:'#46535d'}),s('rect',{x:x+35,y:18,width:70,height:44,rx:4,fill:'#aeb7bd'}),s('text',{x:x+70,y:45,'text-anchor':'middle','font-size':10,fill:'#222'},papan==='esp32'?'ESP-WROOM-32':'ESP-12'),s('rect',{x:x+52,y:n*24+56,width:36,height:20,rx:3,fill:'#c9d1d6'}),s('text',{x:x+70,y:n*12+60,'text-anchor':'middle','font-size':9,fill:'#8fa3ad',transform:`rotate(-90 ${x+70} ${n*12+60})`},b.n));
+ for(const [list,kanan] of [[b.kiri,false],[b.kanan,true]])list.forEach((p,i)=>{const y=78+i*24,px=kanan?x+w:x,warna=p==='GND'?'#222':/3V3|VIN|5V/.test(p)?'#d32f2f':u.has(p)?'#ffd23f':'#c9a227';const c=s('circle',{cx:px,cy:y,r:u.has(p)?7:5,fill:warna,stroke:'#fff','stroke-width':u.has(p)?2:.5});c.onclick=()=>infoPin(p);const t=s('text',{x:kanan?px-11:px+11,y:y+3,'text-anchor':kanan?'end':'start','font-size':10,'font-weight':u.has(p)?700:400,fill:u.has(p)?'#ffd23f':'#e6edf3'},p);t.onclick=c.onclick;svg.append(c,t);if(!pos[p]||kanan)pos[p]=[px,y,kanan]});
+ if(dgKabel){rk.forEach((c,i)=>{const y=14+i*86;svg.append(s('rect',{x:238,y,width:116,height:74,rx:10,fill:'#12313a',stroke:'#3fd0d6'}),s('text',{x:296,y:y+28,'text-anchor':'middle','font-size':22},K(c)[0]),s('text',{x:296,y:y+50,'text-anchor':'middle','font-size':9,fill:'#fff'},label(c).slice(0,22)))});
+  const urut={};kabel().forEach((k,j)=>{const p=pos[k.dari];if(!p)return;const i=(urut[k.n]=(urut[k.n]||0)+1),y2=14+k.n*86+i*15-3,[x1,y1,kanan]=p,belok=x+w+18+(j*7)%56,d=kanan?`M${x1} ${y1} C ${belok+20} ${y1}, ${belok} ${y2}, 238 ${y2}`:`M${x1} ${y1} H 3 V ${H-6-(j%5)*3} H ${belok} C ${belok+25} ${H-30}, ${belok} ${y2}, 238 ${y2}`;svg.append(s('path',{d,fill:'none',stroke:k.warna,'stroke-width':2.5,opacity:.45}),s('path',{d,fill:'none',stroke:k.warna,'stroke-width':3,'stroke-dasharray':'4 12',class:k.masuk||k.balik?'alir balik':'alir'}),s('text',{x:241,y:y2+3,'font-size':8,fill:k.warna},k.ke))})}
+ return svg}
+function infoPin(p){const b=B(),a=rk.filter(c=>c.p.includes(p)).map(label);let t=p==='GND'?'Ground, jalur pulang listrik.':p==='3V3'?'Keluaran 3,3 volt.':/VIN|5V/.test(p)?'5 volt dari USB.':/RX|TX/.test(p)?'Jalur Serial. Sebaiknya tidak dipakai.':/RST|EN/.test(p)?'Reset / enable.':/SD|CMD|CLK|RSV/.test(p)?'Dipakai internal, jangan disambung.':b.ana.includes(p)?'Bisa membaca analog.':'Pin digital.';if(papan!=='esp32'&&p in NODE)t+=` GPIO${NODE[p]}.`;if(b.boot.includes(p))t+=' Memengaruhi boot.';if(papan==='esp32'&&['34','35','VP','VN'].includes(p))t+=' Hanya input.';if(a.length)t+=' Dipakai: '+a.join(', ')+'.';$('pininfo').textContent=nama(p)+': '+t}
+function gambar(){
+ $('board').value=papan;$('gboard').replaceChildren(boardSvg(false));
+ $('grangkai').replaceChildren(boardSvg(true));
+ $('daftar').replaceChildren(...rk.map(c=>{const d=el('div',undefined,'card');d.append(el('b',K(c)[0]+' '+label(c)));K(c)[4].forEach((l,i)=>{const w=el('label',l+' → '),q=el('select');pilihanPin(c.k,i).forEach(p=>q.add(new Option(nama(p),p)));q.value=c.p[i];q.onchange=()=>{c.p[i]=q.value;simpan();gambar()};w.append(q);d.append(w)});d.append(el('small',K(c)[5]));const h=el('button','Hapus');h.onclick=()=>{rk.splice(rk.indexOf(c),1);simpan();gambar()};d.append(h);return d}));
+ if(!rk.length)$('daftar').textContent='Belum ada komponen. Tambahkan di tab Komponen.';
+ $('alur').replaceChildren(...kabel().map(k=>{const d=el('div',undefined,'kbl');d.style.borderColor=k.warna;d.textContent=k.masuk?`${label(rk[k.n])} ${k.ke} → ${nama(k.dari)} board (${k.ket})`:k.balik?`${label(rk[k.n])} ${k.ke} → ${k.dari} board (${k.ket})`:`Board ${nama(k.dari)} → ${k.ke} ${label(rk[k.n])} (${k.ket})`;return d}));
+ $('warn').replaceChildren(...peringatan().map(w=>el('div',w,'card')));
+ tebak()}
+// ---- cek kode ----
+function pinKode(src){src=src.replace(/\/\*[\s\S]*?\*\/|\/\/.*|"(\\.|[^"\\\n])*"/g,'');const v={},arr={},o=new Map();
+ for(const m of src.matchAll(/#define\s+(\w+)\s+(\w+)/g))v[m[1]]=m[2];for(const m of src.matchAll(/\b(?:int|byte|uint8_t)\s+(\w+)\s*=\s*(\w+)\s*[;,]/g))v[m[1]]=m[2];for(const m of src.matchAll(/\b(\w+)\s*\[\s*\d*\s*\]\s*=\s*\{([^}]*)\}/g))arr[m[1]]=m[2].split(',').map(x=>x.trim());
+ const num=t=>papan==='esp32'?t:t in NODE?t:t==='LED_BUILTIN'?'D4':/^\d+$/.test(t)?(Object.keys(NODE).find(k=>NODE[k]===+t)||t):t;
+ const add=(t,arah,d=0)=>{if(d>4)return;if(arr[t])return arr[t].forEach(x=>add(x,arah,d+1));if(t in v)return add(v[t],arah,d+1);const p=num(t);if(!(/^(D\d|A0|\d{1,2})$/.test(p)))return;if(!o.has(p)||arah)o.set(p,arah||o.get(p)||'')};
+ for(const m of src.matchAll(/pinMode\s*\(\s*(\w+)\s*,\s*(\w+)/g))add(m[1],/OUTPUT/.test(m[2])?'keluar':'masuk');
+ for(const m of src.matchAll(/(digitalWrite|analogWrite|digitalRead|analogRead|pulseIn)\s*\(\s*(\w+)/g))add(m[2],/Write/.test(m[1])?'keluar':'masuk');
+ for(const m of src.matchAll(/\bDHT\s+\w+\s*\(\s*(\w+)/g))add(m[1],'masuk');for(const m of src.matchAll(/\.attach\s*\(\s*(\w+)/g))add(m[1],'keluar');
+ if(/SSD1306|LiquidCrystal_I2C/.test(src)){o.set(B().scl,'I2C');o.set(B().sda,'I2C')}return o}
+function cekKode(){const k=pinKode($('kode').value),r=[],u=terpakai();
+ for(const [p,a] of k){const c=rk.find(x=>x.p.includes(p));if(!c){r.push(`❌ Kode memakai ${nama(p)} (${a||'?'}) tapi di rangkaian tidak ada yang tersambung ke sana.`);continue}const i=c.p.indexOf(p),t=K(c)[2],harus=t==='out'||t==='servo'||(t==='sonar'&&i===0)?'keluar':t==='in'||t==='ana'||(t==='sonar'&&i===1)?'masuk':'';if(harus&&a&&a!=='I2C'&&a!==harus)r.push(`❌ ${nama(p)} tersambung ke ${label(c)} (seharusnya ${harus}), tapi kode memakainya sebagai ${a}.`);else r.push(`✅ ${nama(p)} → ${label(c)} cocok.`)}
+ for(const p of u)if(!k.has(p))r.push(`⚠️ ${nama(p)} ada kabelnya (${label(rk.find(c=>c.p.includes(p)))}) tapi tidak dipakai kode.`);
+ if(!k.size)r.unshift('Tidak ada pin yang terdeteksi di kode.');
+ $('hasilcek').replaceChildren(...[...r,...peringatan()].map(x=>el('div',x,'card')))}
+// ---- tebak kode ----
+const P=p=>p;
+const AKTIF={tombol:'LOW',pir:'HIGH',ir:'LOW',cahayaD:'HIGH',getar:'HIGH'};
+function buat(judul,ket,{atas='',setup=[],loop=[],libs=[]}){return{judul,ket,libs,kode:`// ${judul} (dibuat Lab Rangkaian)\n${atas}${atas?'\n':''}void setup() {\n${setup.map(x=>'  '+x+'\n').join('')}}\n\nvoid loop() {\n${loop.map(x=>'  '+x+'\n').join('')}}\n`}}
+const out=p=>`pinMode(${p}, OUTPUT);`,tulis=(p,v)=>`digitalWrite(${p}, ${v});`;
+const modeIn=(c)=>`pinMode(${c.p[0]}, ${c.k==='tombol'?'INPUT_PULLUP':'INPUT'});`;
+const aktif=c=>`digitalRead(${c.p[0]}) == ${AKTIF[c.k]}`;
+function kemungkinan(){const r=[],o=rk.filter(c=>K(c)[2]==='out'),inp=rk.filter(c=>K(c)[2]==='in'),an=rk.filter(c=>K(c)[2]==='ana'),dht=rk.filter(c=>c.k==='dht'),sn=rk.filter(c=>c.k==='sonar'),sv=rk.filter(c=>c.k==='servo'),ol=rk.filter(c=>c.k==='oled');
+ for(const a of o){const p=a.p[0];r.push(buat(`${label(a)} kedip`,'Nyala dan mati bergantian tiap setengah detik.',{setup:[out(p)],loop:[tulis(p,'HIGH'),'delay(500);',tulis(p,'LOW'),'delay(500);']}))}
+ if(o.length>1)r.push(buat('Nyala bergiliran','Semua keluaran menyala satu per satu.',{setup:o.map(a=>out(a.p[0])),loop:o.flatMap(a=>[tulis(a.p[0],'HIGH'),'delay(300);',tulis(a.p[0],'LOW')])}));
+ for(const i of inp){for(const a of o){const p=a.p[0];r.push(buat(`${label(i)} → ${label(a)}`,`${label(a)} menyala selama ${label(i)} aktif.`,{setup:[modeIn(i),out(p)],loop:[`digitalWrite(${p}, ${aktif(i)} ? HIGH : LOW);`,'delay(20);']}));
+   r.push(buat(`${label(i)} sakelar ${label(a)}`,'Sekali aktif menyala, aktif lagi mati.',{atas:'bool nyala = false;\nbool lama = false;\n',setup:[modeIn(i),out(p)],loop:[`bool kini = ${aktif(i)};`,'if (kini && !lama) {','  nyala = !nyala;',`  digitalWrite(${p}, nyala ? HIGH : LOW);`,'}','lama = kini;','delay(40);']}));
+   r.push(buat(`Alarm ${label(i)} (${label(a)})`,'Saat aktif, berkedip cepat 5 kali.',{setup:[modeIn(i),out(p)],loop:[`if (${aktif(i)}) {`,'  for (int n = 0; n < 5; n++) {',`    ${tulis(p,'HIGH')}`,'    delay(100);',`    ${tulis(p,'LOW')}`,'    delay(100);','  }','}','delay(20);']}))}
+  r.push(buat(`Baca ${label(i)}`,'Tampilkan status di Serial Monitor.',{setup:['Serial.begin(115200);',modeIn(i)],loop:[`Serial.println(${aktif(i)} ? "AKTIF" : "diam");`,'delay(500);']}))}
+ for(const s of an){const p=s.p[0];r.push(buat(`Baca ${label(s)}`,'Tampilkan angka di Serial Monitor.',{setup:['Serial.begin(115200);'],loop:[`Serial.println(analogRead(${p}));`,'delay(500);']}));for(const a of o){const batas=papan==='esp32'?2000:500;for(const [t,op] of [['di atas','>'],['di bawah','<']])r.push(buat(`${label(a)} saat ${label(s)} ${t} ${batas}`,'Ubah angka batas sesuai hasil kalibrasi.',{setup:[out(a.p[0])],loop:[`digitalWrite(${a.p[0]}, analogRead(${p}) ${op} ${batas} ? HIGH : LOW);`,'delay(200);']}))}}
+ for(const d of dht){const base={atas:`#include <DHT.h>\n\nDHT dht(${d.p[0]}, DHT11);\n`,libs:['DHT sensor library','Adafruit Unified Sensor']};r.push(buat('Termometer','Tampilkan suhu dan kelembapan.',{...base,setup:['Serial.begin(115200);','dht.begin();'],loop:['Serial.print(dht.readTemperature());','Serial.print(" C, ");','Serial.println(dht.readHumidity());','delay(2000);']}));for(const a of o)r.push(buat(`${label(a)} otomatis saat panas`,'Menyala kalau suhu di atas 30°C.',{...base,setup:['dht.begin();',out(a.p[0])],loop:['float suhu = dht.readTemperature();',`if (!isnan(suhu)) digitalWrite(${a.p[0]}, suhu > 30 ? HIGH : LOW);`,'delay(2000);']}))}
+ for(const q of sn){const [t,e]=q.p,fn=`long jarak() {\n  digitalWrite(${t}, LOW);\n  delayMicroseconds(2);\n  digitalWrite(${t}, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(${t}, LOW);\n  long us = pulseIn(${e}, HIGH, 30000);\n  return us ? us / 58 : 999;\n}\n`,st=[out(t),`pinMode(${e}, INPUT);`];r.push(buat('Pengukur jarak','Jarak dalam cm di Serial Monitor.',{atas:fn,setup:['Serial.begin(115200);',...st],loop:['Serial.println(jarak());','delay(500);']}));for(const a of o)r.push(buat(`${label(a)} saat benda dekat`,'Aktif kalau jarak di bawah 20 cm.',{atas:fn,setup:[...st,out(a.p[0])],loop:[`digitalWrite(${a.p[0]}, jarak() < 20 ? HIGH : LOW);`,'delay(200);']}))}
+ for(const v of sv){const inc=`#include <${papan==='esp32'?'ESP32Servo':'Servo'}.h>\n\nServo servo;\n`,libs=papan==='esp32'?['ESP32Servo']:[];r.push(buat('Servo bolak-balik','Bergerak 0 ke 180 derajat.',{atas:inc,libs,setup:[`servo.attach(${v.p[0]});`],loop:['servo.write(0);','delay(1000);','servo.write(180);','delay(1000);']}));for(const i of inp)r.push(buat(`Palang pintu: ${label(i)}`,'Membuka saat aktif, menutup 3 detik kemudian.',{atas:inc,libs,setup:[modeIn(i),`servo.attach(${v.p[0]});`,'servo.write(0);'],loop:[`if (${aktif(i)}) {`,'  servo.write(90);','  delay(3000);','  servo.write(0);','}','delay(20);']}))}
+ if(ol.length)r.push(buat('Tulisan di OLED','Menampilkan teks.',{atas:'#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n\nAdafruit_SSD1306 layar(128, 64, &Wire, -1);\n',libs:['Adafruit SSD1306','Adafruit GFX Library'],setup:[`Wire.begin(${B().sda}, ${B().scl});`,'layar.begin(SSD1306_SWITCHCAPVCC, 0x3C);','layar.clearDisplay();','layar.setTextSize(2);','layar.setTextColor(SSD1306_WHITE);','layar.println("ArduinoIOS");','layar.display();'],loop:['delay(1000);']}));
+ return r}
+function kirim(x){if(peringatan().some(w=>w.startsWith('❌')))return alert('Perbaiki dulu tanda ❌ di tab Rangkai.');if(!confirm(`Pakai "${x.judul}"? Kode lama disimpan di tab Proyek.`))return;const lama=get('code');if(lama){const p=load('projects',[]);set('projects',JSON.stringify([{n:'Sebelum Lab '+new Date().toLocaleString('id-ID'),c:lama,l:get('libs')||''},...p]))}const libs=[...new Set([...(get('libs')||'').split('\n').filter(Boolean),...x.libs])];set('libs',libs.join('\n'));set('code',x.kode);if(get('code')!==x.kode)return alert('Gagal menyimpan.');set('board',papan==='esp32'?'esp32':papan==='d1mini'?'d1_mini':'nodemcuv2');location.href='index.html'}
+function tebak(){const r=kemungkinan();$('jml').textContent=r.length?`${r.length} kemungkinan dari rangkaianmu`:'Tambahkan komponen dulu.';const q=$('cari').value.toLowerCase();$('ide').replaceChildren(...r.filter(x=>(x.judul+x.ket).toLowerCase().includes(q)).map(x=>{const d=el('div',undefined,'card');d.append(el('b',x.judul),el('p',x.ket));const det=el('details'),pre=el('pre',x.kode);det.append(el('summary','Lihat kode'),pre);const b=el('button','🚀 Pakai lalu Upload','go');b.onclick=()=>kirim(x);d.append(det,b);return d}))}
+// ---- tab ----
+function tab(t){document.querySelectorAll('section').forEach(x=>x.hidden=x.id!=='h-'+t);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='cek'){$('kode').value=get('code')||'';cekKode()}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+$('komp').replaceChildren(...Object.entries(KOMP).map(([k,v])=>{const b=el('button',undefined,'kmp');b.append(el('span',v[0]),el('small',v[1]));b.onclick=()=>tambah(k);return b}));
+for(const [k,v] of Object.entries(BOARD))$('board').add(new Option(v.n,k));
+$('board').onchange=()=>{const baru=$('board').value,lama=rk.map(c=>c.k);if(rk.length&&!confirm('Ganti board? Pin akan diatur ulang.')){$('board').value=papan;return}papan=baru;rk=[];lama.forEach(tambah);simpan();gambar()};
+$('bersih').onclick=()=>{if(confirm('Hapus semua komponen?')){rk=[];simpan();gambar()}};
+$('periksa').onclick=cekKode;$('cari').oninput=tebak;
+gambar();tab(rk.length?'rangkai':'board');
+
+</script><script src="versi.js"></script><script src="status.js"></script></body></html>
