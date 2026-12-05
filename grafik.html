@@ -64,4 +64,4 @@ const mq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
 mq.on('connect',()=>{mq.subscribe(topik);$('st').textContent='✅ Menunggu data dari ESP';});
 mq.on('message',(t,m)=>terima(m.toString()));
 mq.on('error',()=>$('st').textContent='Gagal tersambung');
-</script></body></html>
+</script><script src="ai.js"></script></body></html>

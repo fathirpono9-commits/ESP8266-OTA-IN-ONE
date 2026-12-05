@@ -1,0 +1,14 @@
+{
+  "name": "Admin ArduinoIOS",
+  "short_name": "Admin",
+  "id": "./admin.html",
+  "start_url": "./admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0d10",
+  "theme_color": "#0a0d10",
+  "icons": [
+    {"src": "ikon-admin.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

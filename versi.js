@@ -5,7 +5,14 @@ const kotak=document.createElement('button');
 kotak.id='aios-versi';
 kotak.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 2px);z-index:9997;font:700 10px ui-monospace,Menlo,monospace;padding:3px 8px;border:0;border-radius:20px;background:#555;color:#fff;box-shadow:0 2px 8px #0008';
 document.body.append(kotak);
-const waktu=d=>d.toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const ZONA={'Asia/Jakarta':'WIB','Asia/Pontianak':'WIB','Asia/Makassar':'WITA','Asia/Ujung_Pandang':'WITA','Asia/Jayapura':'WIT'};
+const zona=d=>{let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{}
+  if(ZONA[tz])return ZONA[tz];
+  const o=-d.getTimezoneOffset(),a=Math.abs(o),m=a%60;
+  return 'GMT'+(o<0?'-':'+')+Math.floor(a/60)+(m?':'+String(m).padStart(2,'0'):'')};
+// contoh hasil: 6 Des, 2:39 PM WITA (jam 12-an, zona waktu mengikuti HP)
+const waktu=d=>{const j=d.getHours();return `${d.getDate()} ${BLN[d.getMonth()]}, ${j%12||12}:${String(d.getMinutes()).padStart(2,'0')} ${j<12?'AM':'PM'} ${zona(d)}`};
 const dibuka=new Date(document.lastModified);
 let info='',aksi=null;
 const set=(teks,warna,ket,f)=>{kotak.textContent=teks;kotak.style.background=warna;kotak.style.color=warna==='#8dff9a'||warna==='#ffb020'?'#111':'#fff';info=ket;aksi=f||null};

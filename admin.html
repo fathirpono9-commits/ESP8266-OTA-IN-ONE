@@ -81,7 +81,7 @@ $('simpan').onclick=()=>ubah({umum:$('umum').value.trim(),...Object.fromEntries(
 $('up').onclick=async()=>{
   const files=[...$('file').files];
   if(!files.length)return alert('Pilih file.');
-  const boleh=['lab.html','versi.js','belajar.html','index.html','kamera.html','admin.html','grafik.html','lihat.html','status.js'];
+  const boleh=['lab.html','ai.js','versi.js','belajar.html','index.html','kamera.html','admin.html','grafik.html','lihat.html','status.js'];
   const salah=files.find(f=>!boleh.includes(f.name));
   if(salah)return alert('Nama file harus '+boleh.join(', ')+'. Yang dipilih: '+salah.name);
   if(!confirm('Timpa '+files.map(f=>f.name).join(', ')+'?'))return;

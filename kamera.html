@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kamera AI - ArduinoIOS</title>
 <link rel="apple-touch-icon" href="ikon.png">
 <link rel="icon" href="ikon.png">
@@ -24,10 +24,10 @@ button{cursor:pointer;font-weight:600}#start,#rt{background:#3fd0d6;color:#04111
 summary{font-weight:600;cursor:pointer;padding:4px 0}li{margin:5px 0}
 code{word-break:break-all;color:#3fd0d6}pre{overflow-x:auto;background:#05080a;padding:10px;border-radius:12px;font-size:12px}
 footer{text-align:center;font:600 10px Orbitron,sans-serif;color:#2fd5c8;padding:16px 0}
-video{aspect-ratio:auto;height:38vh}body{padding-bottom:96px}#info{margin:6px 0 0;font-size:20px}#st{margin:0}
+video{aspect-ratio:auto;height:38vh}body{padding-bottom:120px}#info{margin:6px 0 0;font-size:20px}#st{margin:0}
 #atas{display:flex;gap:6px}
-#tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:#12171c;border-top:1px solid #26313a;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:9}
-#tabbar button{background:none;border:0;margin:0;padding:8px 2px;font-size:12px;color:#7d8d96;line-height:1.6}
+#tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:#12171c;border-top:1px solid #26313a;padding:6px 6px calc(16px + env(safe-area-inset-bottom));z-index:9990;touch-action:manipulation}
+#tabbar button{flex:1;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation;background:none;border:0;margin:0;padding:8px 2px;font-size:12px;color:#7d8d96;line-height:1.6}
 #tabbar button.on{background:#1d3a40;color:#3fd0d6}
 .hal{display:none}.hal.on{display:block}
 </style></head><body>
@@ -93,7 +93,7 @@ document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>{
 <script>
 const $=id=>document.getElementById(id);
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
-let net,knn,mq,muka,lama=null,pesan='',calon='',hitung=0,melatih=false,aktif=false;
+let net,knn,mq,muka,mukaP=null,jeda=300,lama=null,pesan='',calon='',hitung=0,melatih=false,aktif=false;
 let nama=JSON.parse(localStorage.camNama||'["Latar kosong","Benda A","Benda B"]');
 let topik=localStorage.camTopik;
 if(!topik){topik='aios/'+Math.random().toString(36).slice(2,12);localStorage.camTopik=topik;}
@@ -212,25 +212,53 @@ $('ganti').onclick=async()=>{
   }catch(e){$('st').textContent='Gagal ganti kamera: '+e.message;}
   $('ganti').disabled=false;
 };
+let jalan=false,timer=null;
+function labelStart(){
+  const on=aktif||!!$('v').srcObject;
+  $('start').textContent=on?'⏹ Matikan kamera':'▶ Nyalakan kamera';
+  $('start').style.background=on?'#ff4d6d':'';
+  $('start').style.color=on?'#fff':'';
+}
+function matikan(){
+  aktif=false;clearTimeout(timer);localStorage.removeItem('camAuto');
+  const s=$('v').srcObject;if(s)s.getTracks().forEach(t=>t.stop());
+  $('v').srcObject=null;
+  if(typeof stopSiar==='function')stopSiar();
+  if(mq){try{mq.end(true);}catch{}mq=null;}
+  lama=null;pesan='';calon='';hitung=0;
+  $('info').textContent='-';$('st').textContent='⚫ Kamera mati';
+  labelStart();
+}
 $('start').onclick=async()=>{
+  if(aktif||$('v').srcObject)return matikan();
   try{
-    $('start').disabled=true;
+    $('start').disabled=true;$('start').textContent='⏳ Menyalakan...';
     $('v').srcObject=await ambilKamera();
     await $('v').play();
-    $('st').textContent='Memuat model AI...';
-    net=await mobilenet.load({version:2,alpha:0.5});
-    knn=knnClassifier.create();
-    if(localStorage.camData){
-      const o=JSON.parse(localStorage.camData),d={};
-      for(const k in o)d[k]=tf.tensor(o[k].v,o[k].s);
-      knn.setClassifierDataset(d);
+    if(!net){
+      $('st').textContent='Memuat model AI...';
+      net=await mobilenet.load({version:2,alpha:0.5});
+      knn=knnClassifier.create();
+      if(localStorage.camData){
+        const o=JSON.parse(localStorage.camData),d={};
+        for(const k in o)d[k]=tf.tensor(o[k].v,o[k].s);
+        knn.setClassifierDataset(d);
+      }
     }
+    $('st').textContent='Menyambung...';
     mq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
     mq.on('connect',()=>{pesan='';$('st').textContent='✅ Siap';});
     mq.on('error',()=>$('st').textContent='MQTT gagal tersambung');
-    aktif=true;localStorage.camAuto='1';pindai();
-  }catch(e){$('st').textContent='Gagal: '+e.message;$('start').disabled=false;}
+    aktif=true;localStorage.camAuto='1';
+    $('start').disabled=false;labelStart();
+    clearTimeout(timer);pindai();
+  }catch(e){
+    const s=$('v').srcObject;if(s)s.getTracks().forEach(t=>t.stop());
+    $('v').srcObject=null;
+    $('st').textContent='Gagal: '+e.message;$('start').disabled=false;labelStart();
+  }
 };
+labelStart();
 $('mode').onchange=()=>{
   pesan='';calon='';hitung=0;lama=null;$('info').textContent='-';
   $('latih').hidden=$('mode').value!=='ai';
@@ -251,6 +279,8 @@ function namaWarna(r,g,b){
 }
 
 async function pindai(){
+  if(!aktif||jalan)return;
+  jalan=true;
   const m=$('mode').value;
   try{
     if(m==='ai'&&!melatih&&knn.getNumClasses()>1){
@@ -276,12 +306,18 @@ async function pindai(){
       if(q){$('info').textContent=q.data;kirimPesan('Q:'+q.data.slice(0,80));}
     }else if(m==='wajah'){
       if(typeof blazeface==='undefined')throw new Error('Pustaka wajah gagal dimuat, cek internet lalu muat ulang');
-      if(!muka)muka=await blazeface.load();
+      if(!muka){
+        $('info').textContent='Memuat model wajah...';
+        if(!mukaP){mukaP=blazeface.load();mukaP.catch(()=>{mukaP=null;});}
+        muka=await Promise.race([mukaP,new Promise((_,no)=>setTimeout(()=>no(new Error('Model wajah lama dimuat, cek koneksi')),30000))]);
+      }
       const n=(await muka.estimateFaces($('v'),false)).length;
       $('info').textContent='Wajah: '+n;kirimPesan('F:'+n);
     }
-  }catch(e){$('info').textContent='Error: '+e.message;}
-  setTimeout(pindai,300);
+  jeda=300;
+  }catch(e){if(aktif)$('info').textContent='Error: '+e.message;jeda=2000;}
+  jalan=false;
+  if(aktif){clearTimeout(timer);timer=setTimeout(pindai,jeda);}
 }
 
 $('simpan').onclick=()=>{
@@ -372,6 +408,6 @@ if(localStorage.camKode){
   $('mode').value=o.mode;$('mode').onchange();
   aturan=o.aturan;tampil();
   if(o.siaran)document.querySelector('[data-h=live]').click();
-  if(!$('start').disabled)$('start').click();
+  if(!aktif&&!$('v').srcObject&&!$('start').disabled)$('start').click();
 }
-</script></body></html>
+</script><script src="ai.js"></script></body></html>
