@@ -1,111 +1,302 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Admin ArduinoIOS</title>
+<link rel="manifest" href="admin.webmanifest">
+<link rel="apple-touch-icon" href="ikon-admin.png">
+<meta name="apple-mobile-web-app-title" content="Admin">
+<meta name="theme-color" content="#0a0d10">
 <style>
-*{box-sizing:border-box}body{margin:0 auto;max-width:520px;padding:16px;background:#0a0d10;color:#eef3f5;font:15px/1.5 -apple-system,sans-serif}
-.card{background:#12171c;border:1px solid #1f272e;border-radius:18px;padding:14px;margin:12px 0}
-input,textarea,button{font:inherit;font-size:16px;width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #26313a;background:#1a2127;color:#eef3f5}
-button{font-weight:700;background:#3fd0d6;color:#041113;border:0}#tutup{background:#ff4d6d;color:#fff}#buka{background:#8dff9a}
-label{display:flex;gap:10px;align-items:center;margin:8px 0}label input{width:22px;height:22px;margin:0}
-.angka{font-size:56px;font-weight:800;text-align:center;color:#3fd0d6}pre{white-space:pre-wrap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;max-width:520px;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 104px);background:radial-gradient(120% 40% at 50% 0,#2a1530 0,#0a0d10 70%) fixed,#0a0d10;color:#eef3f5;font:15px/1.5 -apple-system,ui-sans-serif,sans-serif}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+header img{width:44px;height:44px;border-radius:12px}
+header div{flex:1;min-width:0}header b{display:block;font-size:19px}header small{color:#8b9aa3}
+#lencana{flex:none;font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;background:#ffffff14}
+#lencana.hidup{background:#123a25;color:#8dff9a}#lencana.mati{background:#3f1520;color:#ff8da1}
+.card{background:#ffffff0a;border:1px solid #ffffff17;border-radius:20px;padding:15px;margin:12px 0}
+h3{margin:0 0 8px;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#8b9aa3}
+input,textarea,button{font:inherit;font-size:16px;width:100%;padding:12px;margin:4px 0;border-radius:14px;border:1px solid #ffffff1f;background:#151b21;color:#eef3f5;outline:none}
+input:focus,textarea:focus{border-color:#f06c8c}
+button{font-weight:700;cursor:pointer}button:disabled{opacity:.45}
+.utama{background:linear-gradient(135deg,#f06c8c,#7a4bd1);border:0;color:#fff}
+.bahaya{background:#ff4d6d;border:0;color:#fff}.aman{background:#8dff9a;border:0;color:#07210f}
+.baris{display:flex;gap:8px}.baris>*{flex:1;min-width:0}
+.petak{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.petak .card{margin:0;text-align:center}
+.angka{font-size:42px;font-weight:800;line-height:1.15;color:#ff9bb2}
+small,.redup{color:#8b9aa3;font-size:12.5px}
+svg.grafik{display:block;width:100%;height:70px}
+label.saklar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #ffffff12}
+label.saklar:last-of-type{border:0}
+.saklar input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:31px;margin:0;padding:0;border-radius:20px;background:#2a333b;border:0;position:relative;transition:background .2s}
+.saklar input::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;transition:left .2s}
+.saklar input:checked{background:#ff4d6d}.saklar input:checked::after{left:24px}
+.cip{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.cip button{width:auto;margin:0;padding:6px 12px;font-size:12.5px;font-weight:500;border-radius:20px}
+.contoh{background:#ffa23a;color:#111;border-radius:14px;padding:12px;font-weight:600;font-size:14px;margin:6px 0;overflow-wrap:anywhere}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff12}
+.item:last-child{border:0}.item div{flex:1;min-width:0;overflow-wrap:anywhere}.item small{display:block}
+.item button,.item a{flex:none;width:auto;margin:0;padding:7px 12px;font-size:13px;border-radius:10px}
+a{color:#ff9bb2;text-decoration:none}
+#log{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,Menlo,monospace;color:#b8c6cd;max-height:220px;overflow:auto;margin:0}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 92px);max-width:492px;margin:0 auto;padding:12px 14px;border-radius:14px;background:#eef3f5;color:#111;font-weight:600;font-size:14px;box-shadow:0 8px 28px #000a;z-index:20}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:7px 8px calc(env(safe-area-inset-bottom) + 10px);background:#11161bf2;border-top:1px solid #ffffff17;z-index:10}
+nav button{flex:1;max-width:130px;margin:0;padding:6px 2px;background:none;border:0;font-size:12px;font-weight:600;color:#8b9aa3;line-height:1.5}
+nav button.on{background:#f06c8c26;color:#ff9bb2}
+nav i{display:block;font-style:normal;font-size:19px}
+body.ketik nav,body.ketik #toast{display:none}
 </style></head><body>
-<h2>🛠 Admin ArduinoIOS</h2>
-<div class="card"><input id="repo" value="fathirpono9-commits/ESP8266-OTA-IN-ONE" autocapitalize="off">
-<input id="token" type="password" placeholder="Token GitHub (Contents: Read and write)">
-<button id="masuk">Muat status sekarang</button><p id="kini">Status belum dimuat.</p></div>
+<header><img src="ikon-admin.png" alt=""><div><b>Admin ArduinoIOS</b><small id="jam">Pusat kendali</small></div><span id="lencana">Belum masuk</span></header>
 
-<div class="card"><h3>📱 Perangkat online</h3><div class="angka" id="jml">0</div><p id="rinci">Menunggu data...</p>
-<small>Perkiraan: yang membuka aplikasi dalam 75 detik terakhir. Tunggu sekitar 1 menit setelah halaman dibuka.</small></div>
+<section id="h-beranda">
+  <div class="card" id="kartuMasuk"><h3>Masuk</h3>
+    <input id="repo" autocapitalize="off" autocorrect="off" aria-label="Repo">
+    <input id="token" type="password" placeholder="Token GitHub (Contents: Read and write)" autocomplete="current-password">
+    <label class="saklar"><span>Ingat token di HP ini<br><small>Aktifkan hanya di HP milikmu sendiri.</small></span><input type="checkbox" id="ingat"></label>
+    <button id="masuk" class="utama">Masuk</button>
+  </div>
+  <div class="petak">
+    <div class="card"><h3>Online</h3><div class="angka" id="jml">0</div><small id="rinci">Menunggu data...</small></div>
+    <div class="card"><h3>Tertinggi hari ini</h3><div class="angka" id="puncak">0</div><small>selama Admin dibuka di HP ini</small></div>
+  </div>
+  <div class="card"><h3>Grafik online</h3><svg class="grafik" viewBox="0 0 300 70" preserveAspectRatio="none"><polyline id="garis" fill="none" stroke="#ff9bb2" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <small>Perkiraan perangkat yang aktif dalam 75 detik terakhir. Tunggu sekitar 1 menit setelah dibuka.</small></div>
+  <div class="card"><h3>Status website</h3><div id="proses"><small>Memeriksa...</small></div><button id="cekProses">Periksa lagi</button></div>
+</section>
 
-<div class="card"><h3>⛔ Istirahatkan server</h3>
-<textarea id="pesan" rows="3">Server sedang diistirahatkan. Coba lagi nanti.</textarea>
-<button id="tutup">Istirahatkan sekarang</button><button id="buka">Aktifkan lagi</button></div>
+<section id="h-kontrol" hidden>
+  <div class="card"><h3>⛔ Istirahatkan server</h3>
+    <textarea id="pesan" rows="3">Server sedang diistirahatkan. Coba lagi nanti.</textarea>
+    <div class="cip" data-ke="pesan"><button>Sedang ada perbaikan. Coba lagi sebentar ya 🙏</button><button>Update besar sedang dipasang 🚀</button><button>Server sedang diistirahatkan. Coba lagi nanti.</button></div>
+    <button id="tutup" class="bahaya">Istirahatkan sekarang</button><button id="buka" class="aman">Aktifkan lagi</button></div>
+  <div class="card"><h3>📢 Pengumuman</h3>
+    <input id="umum" placeholder="Teks pengumuman (kosong = tidak ada)">
+    <div class="cip" data-ke="umum"><button>Ada fitur baru, coba cek! ✨</button><button>Perbaikan malam ini, simpan kodemu ya.</button></div>
+    <div class="contoh" id="contoh" hidden></div>
+    <div class="baris"><button id="kirimUmum" class="utama">Tayangkan</button><button id="hapusUmum">Hapus</button></div></div>
+  <div class="card"><h3>🔧 Matikan fitur</h3>
+    <label class="saklar"><span>Upload ke ESP</span><input type="checkbox" id="matiUpload"></label>
+    <label class="saklar"><span>Kamera AI</span><input type="checkbox" id="matiKamera"></label>
+    <label class="saklar"><span>Siaran Live</span><input type="checkbox" id="matiLive"></label>
+    <button id="simpan" class="utama">Simpan</button></div>
+</section>
 
-<div class="card"><h3>📢 Pengumuman dan fitur</h3>
-<input id="umum" placeholder="Teks pengumuman (kosong = tidak ada)">
-<label><input type="checkbox" id="matiUpload">Matikan Upload</label>
-<label><input type="checkbox" id="matiKamera">Matikan Kamera</label>
-<label><input type="checkbox" id="matiLive">Matikan Live</label>
-<button id="simpan">Simpan</button></div>
+<section id="h-file" hidden>
+  <div class="card"><h3>⬆️ Update file</h3><input id="file" type="file" accept=".html,.js" multiple>
+    <small>File dicek dulu kesalahan tulisnya sebelum menimpa yang lama.</small><button id="up" class="utama">Update sekarang</button></div>
+  <div class="card"><h3>⏪ Riwayat dan pulihkan</h3><small>Pilih file untuk melihat versi lamanya.</small><div class="cip" id="pilihFile"></div><div id="riwayat"></div></div>
+</section>
 
-<div class="card"><h3>⬆️ Update file</h3><input id="file" type="file" accept=".html,.js" multiple><button id="up">Update sekarang</button></div>
-<pre id="log"></pre>
+<section id="h-lain" hidden>
+  <div class="card"><h3>🔗 Halaman aplikasi</h3><div id="tautan"></div></div>
+  <div class="card"><h3>📋 Catatan aktivitas</h3><pre id="log">Belum ada.</pre><button id="bersih">Bersihkan</button></div>
+  <div class="card"><h3>Keluar</h3><button id="keluar">Keluar dan hapus token dari HP ini</button></div>
+</section>
+
+<div id="toast" hidden role="status"></div>
+<nav><button data-h="beranda" class="on"><i>📊</i>Beranda</button><button data-h="kontrol"><i>🎛️</i>Kontrol</button><button data-h="file"><i>🗂️</i>File</button><button data-h="lain"><i>☰</i>Lainnya</button></nav>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const tulis=t=>$('log').textContent=t+'\n'+$('log').textContent;
-const b64=buf=>{let s='';for(const x of new Uint8Array(buf))s+=String.fromCharCode(x);return btoa(s);};
+const BOLEH=['index.html','kamera.html','lab.html','belajar.html','grafik.html','lihat.html','admin.html','ai.js','status.js','versi.js'];
 const KOTAK=['matiUpload','matiKamera','matiLive'];
-let st={},dimuat=false;
+const baca=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const simpanLokal=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+const el=(tag,teks,kelas)=>{const e=document.createElement(tag);if(teks!=null)e.textContent=teks;if(kelas)e.className=kelas;return e;};
+let st={},masukOk=false,sibuk=false,waktuToast;
 
-async function gh(nama,opt={}){
-  const token=$('token').value.trim();
-  if(!token)throw new Error('Isi token dulu.');
-  return fetch('https://api.github.com/repos/'+$('repo').value.trim()+'/contents/'+nama,
-    {...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+function kabar(t){
+  $('toast').textContent=t;$('toast').hidden=false;clearTimeout(waktuToast);waktuToast=setTimeout(()=>$('toast').hidden=true,4000);
+  const jam=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  $('log').textContent=jam+'  '+t+($('log').textContent==='Belum ada.'?'':'\n'+$('log').textContent);
 }
-async function kirim(nama,buf){
-  const lama=await gh(nama);
+const repo=()=>$('repo').value.trim();
+const b64=buf=>{let s='';for(const x of new Uint8Array(buf))s+=String.fromCharCode(x);return btoa(s);};
+async function api(jalur,opt={}){
+  const token=$('token').value.trim();
+  if(!token)throw new Error('Isi token dulu di tab Beranda.');
+  return fetch('https://api.github.com/repos/'+repo()+'/'+jalur,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+}
+async function tulisFile(nama,isiB64,pesan){
+  const lama=await api('contents/'+nama);
   if(!lama.ok&&lama.status!==404)throw new Error('Cek repo/token ('+lama.status+')');
   const sha=lama.ok?(await lama.json()).sha:undefined;
-  const r=await gh(nama,{method:'PUT',body:JSON.stringify({message:'Admin: '+nama,content:b64(buf),sha})});
-  if(!r.ok)throw new Error('Gagal ('+r.status+')');
+  const r=await api('contents/'+nama,{method:'PUT',body:JSON.stringify({message:pesan,content:isiB64,sha})});
+  if(!r.ok)throw new Error('Gagal menyimpan ('+r.status+'). Token perlu izin Read and write.');
+}
+async function ambilStatus(){
+  const r=await api('contents/status.json');
+  if(r.status===404)return{};
+  if(!r.ok)throw new Error('Cek repo/token ('+r.status+')');
+  const d=await r.json();
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));
 }
 function tampil(){
-  $('kini').textContent=st.istirahat?'🔴 Sedang DIISTIRAHATKAN':'🟢 Aktif';
+  $('lencana').textContent=!masukOk?'Belum masuk':st.istirahat?'🔴 Istirahat':'🟢 Aktif';
+  $('lencana').className=!masukOk?'':st.istirahat?'mati':'hidup';
   if(st.pesan)$('pesan').value=st.pesan;
   $('umum').value=st.umum||'';KOTAK.forEach(k=>$(k).checked=!!st[k]);
+  contoh();
 }
-async function muat(){
-  const r=await gh('status.json');
-  if(r.status===404)st={};
-  else if(!r.ok)throw new Error('Cek repo/token ('+r.status+')');
-  else{const d=await r.json();st=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));}
-  dimuat=true;tampil();
-}
-async function ubah(perubahan){
-  try{
-    if(!dimuat)return alert('Tekan "Muat status sekarang" dulu.');
-    const baru={...st,...perubahan};
-    await kirim('status.json',new TextEncoder().encode(JSON.stringify(baru)));
-    st=baru;tampil();tulis('✅ Tersimpan. Berlaku di pengguna sekitar 1–3 menit.');
-  }catch(e){tulis('❌ '+e.message);}
-}
-$('masuk').onclick=async()=>{try{await muat();tulis('✅ Status dimuat');}catch(e){tulis('❌ '+e.message);}};
-$('tutup').onclick=()=>{if(confirm('Semua pengguna tidak bisa memakai aplikasi. Lanjut?'))ubah({istirahat:true,pesan:$('pesan').value.trim()});};
-$('buka').onclick=()=>ubah({istirahat:false});
-$('simpan').onclick=()=>ubah({umum:$('umum').value.trim(),...Object.fromEntries(KOTAK.map(k=>[k,$(k).checked]))});
+function contoh(){const t=$('umum').value.trim();$('contoh').hidden=!t;$('contoh').textContent='📢 '+t+'  ✕';}
+$('umum').oninput=contoh;
+document.querySelectorAll('[data-ke] button').forEach(b=>b.onclick=()=>{$(b.parentElement.dataset.ke).value=b.textContent;contoh();});
 
-$('up').onclick=async()=>{
+async function jalankan(tombol,f){
+  if(sibuk)return kabar('Tunggu proses sebelumnya selesai.');
+  sibuk=true;if(tombol)tombol.disabled=true;
+  try{await f();}catch(e){kabar('❌ '+e.message);}
+  finally{sibuk=false;if(tombol)tombol.disabled=false;}
+}
+function ubah(tombol,perubahan,pesanOk){
+  if(!masukOk)return kabar('Masuk dulu di tab Beranda.');
+  jalankan(tombol,async()=>{
+    const baru={...await ambilStatus(),...perubahan};  // ambil yang terbaru agar tidak saling menimpa
+    await tulisFile('status.json',b64(new TextEncoder().encode(JSON.stringify(baru))),'Admin: status');
+    st=baru;tampil();kabar('✅ '+pesanOk+' Berlaku dalam 1–3 menit.');
+  });
+}
+$('masuk').onclick=()=>jalankan($('masuk'),async()=>{
+  st=await ambilStatus();
+  const r=await api('contents/index.html');if(!r.ok)throw new Error('Repo tidak ditemukan atau token salah ('+r.status+')');
+  masukOk=true;
+  simpanLokal('adminRepo',repo());
+  simpanLokal('adminToken',$('ingat').checked?$('token').value.trim():null);
+  tampil();$('kartuMasuk').hidden=true;kabar('✅ Berhasil masuk');
+});
+$('tutup').onclick=()=>{if(confirm('Semua pengguna tidak bisa memakai aplikasi. Lanjut?'))ubah($('tutup'),{istirahat:true,pesan:$('pesan').value.trim()},'Server diistirahatkan.');};
+$('buka').onclick=()=>ubah($('buka'),{istirahat:false},'Server aktif lagi.');
+$('kirimUmum').onclick=()=>ubah($('kirimUmum'),{umum:$('umum').value.trim()},'Pengumuman disimpan.');
+$('hapusUmum').onclick=()=>ubah($('hapusUmum'),{umum:''},'Pengumuman dihapus.');
+$('simpan').onclick=()=>ubah($('simpan'),Object.fromEntries(KOTAK.map(k=>[k,$(k).checked])),'Pengaturan fitur disimpan.');
+
+// ---- update file + cek sintaks ----
+function cekSintaks(nama,teks){
+  const potongan=nama.endsWith('.js')?[teks]:[...new DOMParser().parseFromString(teks,'text/html').querySelectorAll('script:not([src])')]
+    .filter(s=>!s.type||s.type==='text/javascript').map(s=>s.textContent);
+  for(const k of potongan){try{new Function(k);}catch(e){if(e instanceof SyntaxError)return e.message;}} // hanya diperiksa, tidak dijalankan
+  return '';
+}
+$('up').onclick=()=>{
   const files=[...$('file').files];
-  if(!files.length)return alert('Pilih file.');
-  const boleh=['lab.html','ai.js','versi.js','belajar.html','index.html','kamera.html','admin.html','grafik.html','lihat.html','status.js'];
-  const salah=files.find(f=>!boleh.includes(f.name));
-  if(salah)return alert('Nama file harus '+boleh.join(', ')+'. Yang dipilih: '+salah.name);
-  if(!confirm('Timpa '+files.map(f=>f.name).join(', ')+'?'))return;
-  for(const f of files){
-    try{await kirim(f.name,await f.arrayBuffer());tulis('✅ '+f.name);}
-    catch(e){tulis('❌ '+f.name+': '+e.message);}
-  }
+  if(!files.length)return kabar('Pilih file dulu.');
+  const salah=files.find(f=>!BOLEH.includes(f.name));
+  if(salah)return alert('Nama file harus salah satu dari: '+BOLEH.join(', ')+'.\nYang dipilih: '+salah.name);
+  if(!masukOk)return kabar('Masuk dulu di tab Beranda.');
+  jalankan($('up'),async()=>{
+    for(const f of files){
+      const rusak=cekSintaks(f.name,await f.text());
+      if(rusak)throw new Error(f.name+' ada kesalahan kode: '+rusak+'. Tidak ada file yang diubah.');
+    }
+    if(!confirm('Timpa '+files.map(f=>f.name).join(', ')+'?'))return;
+    for(const f of files){await tulisFile(f.name,b64(await f.arrayBuffer()),'Admin: '+f.name);kabar('✅ '+f.name+' diperbarui');}
+    $('file').value='';setTimeout(proses,4000);
+  });
 };
 
-const hadir=new Map();
+// ---- riwayat dan pulihkan ----
+BOLEH.forEach(nama=>{const b=el('button',nama);b.onclick=()=>riwayat(nama,b);$('pilihFile').append(b);});
+function riwayat(nama,tombol){
+  if(!masukOk)return kabar('Masuk dulu di tab Beranda.');
+  jalankan(tombol,async()=>{
+    const r=await api('commits?per_page=8&path='+encodeURIComponent(nama));
+    if(!r.ok)throw new Error('Riwayat tidak bisa diambil ('+r.status+')');
+    const daftar=await r.json();
+    $('riwayat').replaceChildren(el('h3',nama),...daftar.map((c,i)=>{
+      const d=el('div',null,'item'),t=el('div',c.commit.message.split('\n')[0]);
+      t.append(el('small',new Date(c.commit.committer.date).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+c.sha.slice(0,7)));
+      d.append(t);
+      if(i===0)d.append(el('small','sekarang'));
+      else{const b=el('button','Pulihkan');b.onclick=()=>pulihkan(nama,c.sha,b);d.append(b);}
+      return d;
+    }));
+    if(!daftar.length)$('riwayat').append(el('small','Belum ada riwayat.'));
+  });
+}
+function pulihkan(nama,sha,tombol){
+  if(!confirm('Kembalikan '+nama+' ke versi '+sha.slice(0,7)+'?'))return;
+  jalankan(tombol,async()=>{
+    const r=await api('contents/'+nama+'?ref='+sha);
+    if(!r.ok)throw new Error('Versi itu tidak bisa diambil ('+r.status+')');
+    const isi=(await r.json()).content.replace(/\n/g,'');
+    if(!isi)throw new Error('Versi itu kosong atau terlalu besar.');
+    await tulisFile(nama,isi,'Admin: pulihkan '+nama+' ke '+sha.slice(0,7));
+    kabar('✅ '+nama+' dipulihkan');$('riwayat').replaceChildren();setTimeout(proses,4000);
+  });
+}
+
+// ---- status build GitHub (repo publik, tanpa token) ----
+async function proses(){
+  try{
+    const r=await fetch('https://api.github.com/repos/'+repo()+'/actions/runs?per_page=4',{cache:'no-store'});
+    if(!r.ok)throw 0;
+    const runs=(await r.json()).workflow_runs||[];
+    $('proses').replaceChildren(...runs.map(x=>{
+      const d=el('div',null,'item'),t=el('div',x.name);
+      t.append(el('small',new Date(x.created_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
+      const a=el('a',x.status!=='completed'?'⏳ berjalan':x.conclusion==='success'?'✅ sukses':x.conclusion==='failure'?'❌ gagal':'➖ '+x.conclusion);
+      if(String(x.html_url).startsWith('https://github.com/')){a.href=x.html_url;a.target='_blank';a.rel='noopener';}
+      d.append(t,a);return d;
+    }));
+    if(!runs.length)$('proses').append(el('small','Belum ada proses.'));
+  }catch{$('proses').replaceChildren(el('small','Tidak bisa memeriksa sekarang (GitHub membatasi jumlah permintaan).'));}
+}
+$('cekProses').onclick=proses;
+
+// ---- tautan halaman ----
+[['index.html','Aplikasi utama'],['kamera.html','Kamera AI'],['lab.html','Lab rangkaian'],['belajar.html','Belajar koding'],['grafik.html','Grafik sensor']].forEach(([f,n])=>{
+  const d=el('div',null,'item'),t=el('div',n),a=el('a','Buka'),b=el('button','Salin link');
+  a.href=f;t.append(el('small',f));
+  b.onclick=async()=>{const u=new URL(f,location.href).href;try{await navigator.clipboard.writeText(u);kabar('Link disalin');}catch{prompt('Salin link:',u);}};
+  d.append(t,a,b);$('tautan').append(d);
+});
+$('bersih').onclick=()=>$('log').textContent='Belum ada.';
+$('keluar').onclick=()=>{simpanLokal('adminToken',null);$('token').value='';$('ingat').checked=false;masukOk=false;$('kartuMasuk').hidden=false;tampil();kabar('Token dihapus dari HP ini');pindah('beranda');};
+
+// ---- tab ----
+function pindah(h){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.h===h));
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=='h-'+h);scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>pindah(b.dataset.h));
+// sembunyikan tab bawah saat keyboard terbuka
+const bidang=e=>e&&e.matches&&e.matches('textarea,input:not([type=checkbox]):not([type=file])');
+addEventListener('focusin',e=>document.body.classList.toggle('ketik',bidang(e.target)));
+addEventListener('focusout',()=>setTimeout(()=>document.body.classList.toggle('ketik',bidang(document.activeElement)),100));
+
+// ---- hitung perangkat online ----
+const hadir=new Map(),jejak=[];
+const hariIni=new Date().toDateString();
+let puncak=baca('adminHari')===hariIni?Number(baca('adminPuncak'))||0:0;
+$('puncak').textContent=puncak;
 function catat(m){
-  try{const d=JSON.parse(m);if(typeof d.id==='string'&&d.id.length<20)hadir.set(d.id,{os:['iOS','Android'].includes(d.os)?d.os:'Lainnya',t:Date.now()});}catch{}
+  try{const d=JSON.parse(m);if(typeof d.id==='string'&&d.id.length<20&&(hadir.size<2000||hadir.has(d.id)))hadir.set(d.id,{os:['iOS','Android'].includes(d.os)?d.os:'Lainnya',t:Date.now()});}catch{}
   hitung();
 }
 function hitung(){
   for(const [k,v] of hadir)if(Date.now()-v.t>75000)hadir.delete(k);
   $('jml').textContent=hadir.size;
+  if(hadir.size>puncak){puncak=hadir.size;$('puncak').textContent=puncak;simpanLokal('adminPuncak',puncak);simpanLokal('adminHari',hariIni);}
   const n={};for(const v of hadir.values())n[v.os]=(n[v.os]||0)+1;
-  $('rinci').textContent=Object.entries(n).map(([o,j])=>o+': '+j).join(' • ')||'Belum ada yang terdeteksi.';
+  $('rinci').textContent=Object.entries(n).map(([o,j])=>o+': '+j).join(' • ')||'Belum ada yang terdeteksi';
 }
-setInterval(hitung,5000);
+function gambar(){
+  jejak.push(hadir.size);if(jejak.length>60)jejak.shift();
+  const maks=Math.max(1,...jejak);
+  $('garis').setAttribute('points',jejak.map((v,i)=>(i*300/59).toFixed(1)+','+(66-v/maks*62).toFixed(1)).join(' '));
+}
+setInterval(()=>{hitung();gambar();},5000);gambar();
 if(window.mqtt){
   const mq=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
   mq.on('connect',()=>mq.subscribe('arduinoios/fathirpono9/hadir'));
   mq.on('message',(t,m)=>catat(m.toString()));
-}else $('rinci').textContent='Gagal memuat pustaka hitung perangkat.';
+}else $('rinci').textContent='Gagal memuat penghitung';
+
+// ---- mulai ----
+$('repo').value=baca('adminRepo')||'fathirpono9-commits/ESP8266-OTA-IN-ONE';
+proses();
+if(baca('adminToken')){$('token').value=baca('adminToken');$('ingat').checked=true;$('masuk').click();}
 </script></body></html>
