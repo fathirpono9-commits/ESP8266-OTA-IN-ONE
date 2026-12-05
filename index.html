@@ -5,6 +5,8 @@
 <meta name="apple-mobile-web-app-title" content="ArduinoIOS">
 <meta name="theme-color" content="#00878f">
 <title>ArduinoIOS</title>
+<link rel="apple-touch-icon" href="ikon.png">
+<link rel="icon" href="ikon.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px -apple-system,sans-serif;background:#14181d;color:#e6edf3;height:100dvh;display:flex;flex-direction:column}
 header{background:#00878f;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:8px;align-items:center}header b{flex:1;font-size:19px}
@@ -66,7 +68,7 @@ body.light .full{background:linear-gradient(165deg,#d9f6f4,#fff 70%)}body.light 
 #sug:empty{display:none}#hlw{position:relative;flex:1;min-width:0;background:#0d1014}#code{position:absolute!important;inset:0;width:100%;height:100%;background:transparent!important;color:transparent!important;caret-color:#d7f3f0;z-index:1}#hl{position:absolute;inset:0;margin:0;padding:8px;overflow:hidden;font:inherit;white-space:pre;pointer-events:none;color:#d7f3f0}#hl i{font-style:normal}#hl .c{color:#6b7f8a}#hl .s{color:#a5d6a7}#hl .p{color:#ce93d8}#hl .n{color:#ffcc80}#hl .k{color:#ff8a65}#hl .t{color:#4dd0e1}#hl .f{color:#82b1ff}body.light #hlw{background:#fff}body.light #hl{color:#0b2a33}body.light #code{caret-color:#0b2a33}
 #splash{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(160deg,#052e36,#0c1015);color:#2fd5c8;font-size:26px;transition:opacity .5s}#splash.on{display:flex}#sic{font-size:84px}
 </style></head><body>
-<div id="splash"><div id="sic">⚡</div><b>ArduinoIOS</b><small>by FathirrX2Bot</small></div>
+<div id="splash"><div id="sic"><img src="ikon.png" alt="" style="width:96px;height:96px;border-radius:22px"></div><b>ArduinoIOS</b><small>by FathirrX2Bot</small></div>
 <div class="wm l">FathirrX2Bot</div><div class="wm r">FathirrX2Bot</div>
 <header><b>ArduinoIOS<br><small style="color:#fff;font-size:11px">by FathirrX2Bot</small></b><a class="btn" href="https://saweria.co/Alfathirpono" target="_blank" rel="noopener">💛</a><a class="btn" href="kamera.html">📷</a><button id="build" class="go">▶ Upload</button></header>
 <main>
@@ -938,7 +940,7 @@ $('bgen').onclick=()=>{const t=$('btok').value.trim().replace(/"/g,'');if(!t||!b
 const c='#include <WiFiClientSecure.h>\n#include <UniversalTelegramBot.h>\n#include <ArduinoJson.h>\n\n#define BOT_TOKEN "'+t+'"\n#define CHAT_ID "'+id+'"\n\nWiFiClientSecure client;\nUniversalTelegramBot bot(BOT_TOKEN, client);\nunsigned long last = 0;\n\nvoid setup() {\n  client.setInsecure();\n'+bcmds.map(x=>'  pinMode('+x.p+', OUTPUT);\n').join('')+'}\n\nvoid loop() {\n  if (millis() - last < 1000) return;\n  last = millis();\n  int n = bot.getUpdates(bot.last_message_received + 1);\n  for (int i = 0; i < n; i++) {\n    String id = bot.messages[i].chat_id;\n    String t = bot.messages[i].text;\n    if (String(CHAT_ID).length() && id != CHAT_ID) continue;\n'+bcmds.map(x=>'    if (t == "/'+x.n+'_on") { digitalWrite('+x.p+', HIGH); bot.sendMessage(id, "'+x.n+' nyala", ""); }\n    if (t == "/'+x.n+'_off") { digitalWrite('+x.p+', LOW); bot.sendMessage(id, "'+x.n+' mati", ""); }\n').join('')+'  }\n}\n';
 if(!confirm('Ganti kode sekarang dengan kode bot?'))return;setCode(c);addLib('UniversalTelegramBot');addLib('ArduinoJson');tab('code')};
 // ---- ikon Home Screen + layar pembuka ----
-(()=>{try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,'#00878f');g.addColorStop(1,'#0a5c86');x.fillStyle=g;x.fillRect(0,0,180,180);x.font='96px -apple-system,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('⚡',90,96);for(const r of ['apple-touch-icon','icon']){const l=document.createElement('link');l.rel=r;l.href=c.toDataURL('image/png');document.head.append(l)}}catch{}})();
+
 if(navigator.standalone){$('splash').classList.add('on');setTimeout(()=>{$('splash').style.opacity=0;setTimeout(()=>$('splash').remove(),500)},1100)}
 function esp(){const v=$('ip').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');return v?(v.includes(':')?v:v+':8080'):'arduinoios.local:8080'}
 // ---- multi bahasa (Indonesia + English; bahasa lain = tambah kamus) ----
