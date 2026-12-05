@@ -1,0 +1,114 @@
+# Robot katalog library: mengambil daftar resmi Library Manager Arduino lalu membuat
+# libs.json dan incs.json untuk aplikasi. Letakkan di repo: .github/workflows/libs.yml
+# Jalan otomatis tiap Senin, saat file ini diunggah, atau lewat tombol Run workflow.
+name: Katalog library
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/libs.yml']
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: katalog
+  cancel-in-progress: false
+
+jobs:
+  katalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unduh indeks resmi Arduino
+        run: |
+          set -e
+          if curl -fsSL --retry 3 https://downloads.arduino.cc/libraries/library_index.json.gz -o idx.gz; then
+            gunzip -f idx.gz && mv idx library_index.json
+          else
+            curl -fsSL --retry 3 https://downloads.arduino.cc/libraries/library_index.json -o library_index.json
+          fi
+          ls -l library_index.json
+
+      - name: Buat libs.json dan incs.json
+        run: |
+          cat > /tmp/buat_katalog.py <<'PY'
+          #!/usr/bin/env python3
+          """Ubah library_index.json resmi Arduino menjadi katalog kecil untuk aplikasi.
+          Keluaran: libs.json (daftar library) dan incs.json (nama file .h -> nama library)."""
+          import json, re, sys, datetime
+
+          def ver(v):
+              p = re.findall(r'\d+', v.split('-')[0].split('+')[0])
+              stabil = 0 if re.search(r'-\w', v) else 1        # rilis stabil selalu didahulukan dari -beta/-rc
+              return [stabil] + ([int(x) for x in p][:5] + [0] * 5)[:5]
+
+          def pangkas(t, n):
+              t = re.sub(r'\s+', ' ', (t or '')).strip()
+              return t if len(t) <= n else t[:n - 1].rstrip() + '…'
+
+          def penulis(a):
+              a = re.sub(r'<[^>]*>', '', a or '')              # buang <email>
+              return pangkas(a.split(',')[0], 40)
+
+          src, out_l, out_i = sys.argv[1:4]
+          data = json.load(open(src, encoding='utf-8'))
+          best = {}
+          for r in data.get('libraries', []):
+              if not r.get('name'):
+                  continue
+              if 'Retired' in (r.get('types') or []):
+                  continue
+              n = r['name']
+              if n not in best or ver(r.get('version', '0')) > ver(best[n].get('version', '0')):
+                  best[n] = r
+
+          def mask(arch):
+              a = [x.lower() for x in (arch or ['*'])]
+              m = 0
+              if '*' in a or 'esp8266' in a: m |= 1
+              if '*' in a or 'esp32' in a:   m |= 2
+              return m
+
+          lib, inc = [], {}
+          for n in sorted(best, key=str.lower):
+              r = best[n]
+              m = mask(r.get('architectures'))
+              lib.append([n, r.get('version', ''), penulis(r.get('author') or r.get('maintainer')),
+                          pangkas(r.get('sentence'), 140), pangkas(r.get('category'), 24), m])
+              for h in r.get('providesIncludes') or []:
+                  if not h.endswith('.h'):
+                      continue
+                  # skor: cocok ESP lebih diutamakan, lalu nama mirip nama file, lalu nama lebih pendek
+                  base = h[:-2].lower().replace('_', '').replace(' ', '')
+                  sk = (m == 0, base not in n.lower().replace(' ', '').replace('_', ''), len(n), n.lower())
+                  if h not in inc or sk < inc[h][0]:
+                      inc[h] = (sk, n)
+
+          tgl = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
+          json.dump({'t': tgl, 'n': len(lib), 'l': lib}, open(out_l, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+          json.dump({h: v[1] for h, v in sorted(inc.items())}, open(out_i, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+          print(f'{len(lib)} library, {len(inc)} file header')
+          PY
+          python3 /tmp/buat_katalog.py library_index.json libs.json incs.json
+          N=$(python3 -c "import json;print(json.load(open('libs.json'))['n'])")
+          echo "Jumlah library: $N"
+          if [ "$N" -lt 1000 ]; then echo "Terlalu sedikit, katalog lama dipertahankan"; exit 1; fi
+          rm -f library_index.json
+
+      - name: Simpan jika berubah
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain libs.json incs.json)" ]; then echo "Tidak ada perubahan"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add libs.json incs.json
+          git commit -m "Katalog library diperbarui"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null 2>&1 || echo "Pages akan terbit otomatis"
